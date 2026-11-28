@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Cnotes behind an existing reverse proxy (see deploy/nginx.conf).
+services:
+  cnotes:
+    # Built from this checkout. `docker compose up -d --build` rebuilds after a `git pull`.
+    # To use the published image instead (needs `docker login ghcr.io` while the
+    # repository is private), remove `build` and keep `image`.
+    build: .
+    image: ghcr.io/cedernaes/cnotes:latest
+    pull_policy: build
+    restart: unless-stopped
+    ports:
+      # Only reachable from the host; Nginx proxies to it.
+      - '127.0.0.1:3000:3000'
+    environment:
+      # Address of Nginx as seen from the container (Docker bridge gateway),
+      # so logs and rate limits see real client IPs.
+      TRUST_PROXY: '172.16.0.0/12'
+      LOG_LEVEL: info
+      # Optional, see apps/server/.env.example:
+      # CNOTES_SETUP_TOKEN: choose-a-token-for-the-first-account
+      # BACKUP_HOUR: '3'
+      # BACKUP_KEEP: '14'
+    volumes:
+      - ./data:/data
