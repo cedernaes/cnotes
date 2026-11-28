@@ -92,6 +92,15 @@ export class SyncServer {
 
   handleUpgrade(req: IncomingMessage, socket: Duplex, head: Buffer) {
     const reject = (code: number, message: string) => {
+      this.log.warn(
+        {
+          code,
+          origin: req.headers.origin,
+          host: req.headers.host,
+          hasCookie: !!req.headers.cookie,
+        },
+        'sync connection rejected',
+      )
       socket.write(`HTTP/1.1 ${code} ${message}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`)
       socket.destroy()
     }
