@@ -97,7 +97,7 @@ All three are MIT and compatible with AGPL-3.0.
 | Routing / data | TanStack Router (file-based, type-safe), TanStack Query for API calls | Both come naturally with Start |
 | Editor | TipTap (open-source extensions only) + Collaboration + CollaborationCursor | Markdown typing shortcuts, task lists, images, slash menu. Avoid TipTap's paid Pro extensions |
 | Offline | `y-indexeddb` for documents; small IndexedDB store for page list and cached search | |
-| PWA | `vite-plugin-pwa` (Workbox) | App shell caching, "new version" prompt, manifest |
+| PWA | Workbox (`workbox-build` after the Vite build, `workbox-window` in the app) | App shell caching, "new version" prompt, manifest. Generated after TanStack Start prerenders the shell, so the shell is precached |
 | Styling | Tailwind CSS + Radix UI primitives | Accessible, mobile-friendly |
 | Strings | English, kept in one place | Makes adding Swedish later cheap, without an i18n framework now |
 

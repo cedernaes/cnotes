@@ -1,0 +1,13 @@
+@import 'tailwindcss';
+
+html,
+body {
+  @apply bg-stone-50 text-stone-900 antialiased;
+}
+
+@media (prefers-color-scheme: dark) {
+  html,
+  body {
+    @apply bg-stone-900 text-stone-100;
+  }
+}
