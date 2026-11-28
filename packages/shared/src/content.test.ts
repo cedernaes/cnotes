@@ -56,6 +56,7 @@ const sample = () =>
       {},
       ['taskItem', { checked: false }, ['paragraph', {}, 'Mjölk']],
       ['taskItem', { checked: true }, ['paragraph', {}, 'Bröd']],
+      ['taskItem', { checked: false }, ['paragraph', {}]],
     ],
     [
       'bulletList',
@@ -101,6 +102,7 @@ describe('content helpers', () => {
         '',
         '- [ ] Mjölk',
         '- [x] Bröd',
+        '- [ ] ',
         '',
         '- one',
         '',

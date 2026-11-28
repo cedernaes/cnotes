@@ -119,7 +119,7 @@ Other server pieces:
 
 | Part | Choice |
 |---|---|
-| Database | SQLite (`better-sqlite3`) in WAL mode, via Drizzle ORM and migrations |
+| Database | SQLite (`better-sqlite3`) in WAL mode, with plain SQL migrations (`apps/server/src/db.ts`); small enough that an ORM adds more than it saves |
 | Search | SQLite FTS5 |
 | Passwords | Argon2id (`@node-rs/argon2`) |
 | 2FA | TOTP (RFC 6238, works with any authenticator app) + one-time recovery codes |
@@ -284,7 +284,7 @@ server {
 ## 10. License: AGPL-3.0-or-later
 
 - `LICENSE` (AGPL-3.0) is in the repo; source files carry `SPDX-License-Identifier: AGPL-3.0-or-later`.
-- Planned dependencies (Yjs, Hocuspocus, TipTap open-source, React, TanStack, Fastify, SQLite, Drizzle, sharp) are MIT/BSD/Apache-2.0/public domain and compatible. Avoid TipTap Pro and other proprietary add-ons.
+- Planned dependencies (Yjs, Hocuspocus, TipTap open-source, React, TanStack, Fastify, SQLite, sharp) are MIT/BSD/Apache-2.0/public domain and compatible. Avoid TipTap Pro and other proprietary add-ons.
 - AGPL section 13: anyone running a modified Cnotes for other users over a network must offer them the source. An "About" screen links to the repo (configurable for forks).
 - Contributions: DCO sign-off rather than a CLA.
 

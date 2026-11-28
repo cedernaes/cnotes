@@ -16,6 +16,18 @@ const { count, size, warnings } = await generateSW({
   skipWaiting: false,
   clientsClaim: true,
   cleanupOutdatedCaches: true,
+  // Photos and files: once viewed, available offline. They never change.
+  runtimeCaching: [
+    {
+      urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith('/api/files/'),
+      handler: 'CacheFirst',
+      options: {
+        cacheName: 'cnotes-files',
+        expiration: { maxEntries: 500, purgeOnQuotaError: true },
+        cacheableResponse: { statuses: [200] },
+      },
+    },
+  ],
   sourcemap: false,
 })
 

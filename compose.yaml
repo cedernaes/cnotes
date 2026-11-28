@@ -13,5 +13,9 @@ services:
       # so logs and rate limits see real client IPs.
       TRUST_PROXY: '172.16.0.0/12'
       LOG_LEVEL: info
+      # Optional, see apps/server/.env.example:
+      # CNOTES_SETUP_TOKEN: choose-a-token-for-the-first-account
+      # BACKUP_HOUR: '3'
+      # BACKUP_KEEP: '14'
     volumes:
       - ./data:/data

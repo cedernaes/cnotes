@@ -71,7 +71,8 @@ export function countTasks(fragment: Y.XmlFragment): { open: number; done: numbe
   const walk = (el: Y.XmlElement | Y.XmlFragment) => {
     for (const c of children(el)) {
       if (c instanceof Y.XmlElement) {
-        if (c.nodeName === 'taskItem') {
+        // Empty items (the blank line after the last one) don't count.
+        if (c.nodeName === 'taskItem' && contentToText(c as unknown as Y.XmlFragment).trim()) {
           if (isTrue(c.getAttribute('checked'))) done++
           else open++
         }
