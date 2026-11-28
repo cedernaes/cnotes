@@ -3,4 +3,7 @@ packages:
   - packages/*
 onlyBuiltDependencies:
   - esbuild
+# better-sqlite3 ships prebuilt binaries (prebuilds/) and loads them at
+# runtime; its build script would compile from source and needs Python.
+ignoredBuiltDependencies:
   - better-sqlite3
