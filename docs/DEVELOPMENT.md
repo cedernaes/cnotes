@@ -8,8 +8,11 @@ cp apps/server/.env.example apps/server/.env   # optional
 pnpm dev          # web app on http://localhost:5173, server on :3000 (Vite proxies /api and /sync)
 ```
 
-On first start the server prints a setup token in its log. Open the app, enter the token and
-create the first account. Two-factor is set up at the first sign-in.
+`pnpm dev` runs the server with `DEV_MODE=true`: no setup token and no two-factor, just a
+username and password. Never set `DEV_MODE` on a server others can reach.
+
+Without it (production), the server prints a setup token in its log on first start. Open the
+app, enter the token and create the first account. Two-factor is set up at the first sign-in.
 
 ## Checks
 

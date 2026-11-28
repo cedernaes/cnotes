@@ -17,7 +17,7 @@ const USER_KEY = 'cnotes:user'
 
 export type AuthStatus =
   | { kind: 'loading' }
-  | { kind: 'setup' }
+  | { kind: 'setup'; tokenRequired: boolean }
   | { kind: 'signedOut' }
   | { kind: 'signedIn'; user: PublicUser; offline: boolean }
 
@@ -64,7 +64,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           await sync.reset()
           resetWorkspace()
         }
-        setStatus({ kind: state.setupRequired ? 'setup' : 'signedOut' })
+        setStatus(
+          state.setupRequired
+            ? { kind: 'setup', tokenRequired: state.setupTokenRequired }
+            : { kind: 'signedOut' },
+        )
       }
     } catch (err) {
       // Offline: keep working with what is stored on this device.

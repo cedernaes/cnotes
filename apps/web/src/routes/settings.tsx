@@ -18,7 +18,8 @@ function Settings() {
       <div>
         <h1 className="text-2xl font-semibold">Settings</h1>
         <p className="text-sm text-stone-500">
-          Signed in as {user.displayName} ({user.username})
+          Signed in as {user.displayName}
+          {user.displayName !== user.username && ` (${user.username})`}
         </p>
       </div>
       <Members />
@@ -84,7 +85,6 @@ function Members() {
     api<PublicUser>('/auth/users', {
       method: 'POST',
       json: {
-        displayName: String(f.get('displayName')).trim(),
         username: String(f.get('username')).trim(),
         password: String(f.get('password')),
       },
@@ -104,7 +104,10 @@ function Members() {
       <ul className="space-y-1">
         {users?.map((u) => (
           <li key={u.id} className="text-sm">
-            {u.displayName} <span className="text-stone-500">({u.username})</span>
+            {u.displayName}
+            {u.displayName !== u.username && (
+              <span className="text-stone-500"> ({u.username})</span>
+            )}
           </li>
         ))}
       </ul>
@@ -116,7 +119,6 @@ function Members() {
       {adding ? (
         <Card>
           <form onSubmit={onSubmit} className="space-y-3">
-            <Field label="Name" name="displayName" required />
             <Field
               label="Username"
               name="username"
@@ -125,13 +127,12 @@ function Members() {
               pattern="[a-zA-Z0-9._\-]{2,32}"
             />
             <Field
-              label="Temporary password"
+              label="Password"
               name="password"
               type="password"
               required
-              minLength={10}
               autoComplete="new-password"
-              hint="At least 10 characters. They can change it later."
+              hint="They can change it later."
             />
             <ErrorText>{formError}</ErrorText>
             <div className="flex gap-2">
@@ -240,7 +241,6 @@ function ChangePassword() {
             name="newPassword"
             type="password"
             required
-            minLength={10}
             autoComplete="new-password"
           />
           <Field

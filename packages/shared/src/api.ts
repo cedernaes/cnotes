@@ -9,7 +9,8 @@ export const HealthResponse = Type.Object({
 export type HealthResponse = Static<typeof HealthResponse>
 
 export const Username = Type.String({ minLength: 2, maxLength: 32, pattern: '^[a-zA-Z0-9._-]+$' })
-export const Password = Type.String({ minLength: 10, maxLength: 256 })
+// No password rules: the household decides. The cap only protects the server.
+export const Password = Type.String({ minLength: 1, maxLength: 256 })
 export const DisplayName = Type.String({ minLength: 1, maxLength: 64 })
 export const TotpCode = Type.String({ minLength: 6, maxLength: 32 })
 
@@ -22,14 +23,16 @@ export type PublicUser = Static<typeof PublicUser>
 
 export const AuthState = Type.Object({
   setupRequired: Type.Boolean(),
+  /** False in dev mode, where the first account can be created without the token. */
+  setupTokenRequired: Type.Boolean(),
   user: Type.Union([PublicUser, Type.Null()]),
 })
 export type AuthState = Static<typeof AuthState>
 
 export const SetupRequest = Type.Object({
-  setupToken: Type.String({ maxLength: 200 }),
+  setupToken: Type.Optional(Type.String({ maxLength: 200 })),
   username: Username,
-  displayName: DisplayName,
+  displayName: Type.Optional(DisplayName),
   password: Password,
 })
 export type SetupRequest = Static<typeof SetupRequest>
@@ -48,6 +51,8 @@ export const LoginResponse = Type.Union([
     secret: Type.String(),
     otpauthUrl: Type.String(),
   }),
+  // Dev mode: signed in right away, no two-factor.
+  Type.Object({ step: Type.Literal('done'), user: PublicUser }),
 ])
 export type LoginResponse = Static<typeof LoginResponse>
 
@@ -74,7 +79,7 @@ export type SessionInfo = Static<typeof SessionInfo>
 
 export const CreateUserRequest = Type.Object({
   username: Username,
-  displayName: DisplayName,
+  displayName: Type.Optional(DisplayName),
   password: Password,
 })
 export type CreateUserRequest = Static<typeof CreateUserRequest>

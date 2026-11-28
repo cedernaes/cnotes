@@ -72,7 +72,7 @@ function RootLayout() {
 function AuthGate() {
   const { status } = useAuth()
   if (status.kind === 'loading') return null
-  if (status.kind === 'setup') return <SetupScreen />
+  if (status.kind === 'setup') return <SetupScreen tokenRequired={status.tokenRequired} />
   if (status.kind === 'signedOut') return <LoginScreen />
   return <AppLayout />
 }

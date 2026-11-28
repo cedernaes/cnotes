@@ -37,8 +37,13 @@ export async function buildApp(config: Config, opts: { backups?: boolean } = {})
   const projection = new Projection(db)
   const files = new FileStore(db, config.dataDir)
 
+  if (config.devMode) {
+    app.log.warn(
+      'DEV_MODE is on: no two-factor and no setup token. Never use this on a reachable server.',
+    )
+  }
   let setupToken: string | null = null
-  if (auth.userCount() === 0) {
+  if (auth.userCount() === 0 && !config.devMode) {
     setupToken = config.setupToken ?? randomId(9)
     if (!config.setupToken) {
       app.log.warn(

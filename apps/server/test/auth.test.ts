@@ -20,7 +20,7 @@ async function login(username: string, password = PASSWORD) {
 describe('first-run setup', () => {
   it('requires the setup token and only works once', async () => {
     let res = await app.inject({ method: 'GET', url: '/api/auth/state' })
-    expect(res.json()).toEqual({ setupRequired: true, user: null })
+    expect(res.json()).toEqual({ setupRequired: true, setupTokenRequired: true, user: null })
 
     res = await app.inject({
       method: 'POST',
@@ -40,18 +40,41 @@ describe('first-run setup', () => {
     expect(res.json().setupRequired).toBe(false)
   })
 
-  it('rejects short passwords', async () => {
-    const res = await app.inject({
+  it('needs only a username and password, with no password rules', async () => {
+    let res = await app.inject({
       method: 'POST',
       url: '/api/auth/setup',
-      payload: {
-        setupToken: SETUP_TOKEN,
-        username: 'sara',
-        displayName: 'Sara',
-        password: 'short',
-      },
+      payload: { setupToken: SETUP_TOKEN, username: 'sara', password: 'x' },
     })
-    expect(res.statusCode).toBe(400)
+    expect(res.statusCode).toBe(201)
+    expect(res.json()).toMatchObject({ username: 'sara', displayName: 'sara' })
+    res = await login('sara', 'x')
+    expect(res.json().step).toBe('enroll')
+  })
+})
+
+describe('dev mode', () => {
+  it('skips the setup token and two-factor', async () => {
+    await cleanup()
+    ;({ app, cleanup } = await makeApp({ devMode: true }))
+    let res = await app.inject({ method: 'GET', url: '/api/auth/state' })
+    expect(res.json()).toEqual({ setupRequired: true, setupTokenRequired: false, user: null })
+
+    res = await app.inject({
+      method: 'POST',
+      url: '/api/auth/setup',
+      payload: { username: 'sara', password: 'pw' },
+    })
+    expect(res.statusCode).toBe(201)
+
+    res = await login('sara', 'wrong')
+    expect(res.statusCode).toBe(401)
+    res = await login('sara', 'pw')
+    expect(res.statusCode).toBe(200)
+    expect(res.json()).toMatchObject({ step: 'done', user: { username: 'sara' } })
+    const cookie = cookieFrom(res)
+    res = await app.inject({ method: 'GET', url: '/api/auth/state', headers: { cookie } })
+    expect(res.json().user.username).toBe('sara')
   })
 })
 

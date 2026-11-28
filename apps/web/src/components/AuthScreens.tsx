@@ -35,7 +35,7 @@ function useSubmit() {
   return { busy, error, run }
 }
 
-export function SetupScreen() {
+export function SetupScreen({ tokenRequired }: { tokenRequired: boolean }) {
   const [created, setCreated] = useState<{ username: string; password: string } | null>(null)
   const { busy, error, run } = useSubmit()
 
@@ -45,15 +45,13 @@ export function SetupScreen() {
     e.preventDefault()
     const f = new FormData(e.currentTarget)
     const password = String(f.get('password'))
+    const username = String(f.get('username')).trim()
     void run(async () => {
-      if (password !== String(f.get('confirm'))) throw new Error('The passwords do not match')
-      const username = String(f.get('username')).trim()
       await api<PublicUser>('/auth/setup', {
         method: 'POST',
         json: {
-          setupToken: String(f.get('setupToken')).trim(),
+          ...(tokenRequired ? { setupToken: String(f.get('setupToken')).trim() } : {}),
           username,
-          displayName: String(f.get('displayName')).trim(),
           password,
         },
       })
@@ -67,14 +65,15 @@ export function SetupScreen() {
         Create the first account. You can add the rest of the household afterwards.
       </p>
       <form onSubmit={onSubmit} className="space-y-4">
-        <Field
-          label="Setup token"
-          name="setupToken"
-          required
-          autoComplete="off"
-          hint="Printed in the server log when Cnotes starts (docker compose logs cnotes)."
-        />
-        <Field label="Your name" name="displayName" required autoComplete="name" />
+        {tokenRequired && (
+          <Field
+            label="Setup token"
+            name="setupToken"
+            required
+            autoComplete="off"
+            hint="Printed in the server log when Cnotes starts (docker compose logs cnotes)."
+          />
+        )}
         <Field
           label="Username"
           name="username"
@@ -86,15 +85,6 @@ export function SetupScreen() {
         <Field
           label="Password"
           name="password"
-          type="password"
-          required
-          minLength={10}
-          autoComplete="new-password"
-          hint="At least 10 characters."
-        />
-        <Field
-          label="Repeat password"
-          name="confirm"
           type="password"
           required
           autoComplete="new-password"
@@ -125,11 +115,9 @@ export function LoginScreen({ initial }: { initial?: { username: string; passwor
         method: 'POST',
         json: { username, password },
       })
-      setStep(
-        res.step === 'totp'
-          ? { kind: 'totp', challenge: res.challenge }
-          : { kind: 'enroll', ...res },
-      )
+      if (res.step === 'done') signedIn(res.user)
+      else if (res.step === 'totp') setStep({ kind: 'totp', challenge: res.challenge })
+      else setStep({ kind: 'enroll', ...res })
     })
 
   useEffect(() => {

@@ -18,6 +18,8 @@ export interface Config {
   setupToken: string | null
   /** Base64 32-byte key for encrypting 2FA secrets (otherwise DATA_DIR/secret.key). */
   secretKey: string | null
+  /** Development only: no two-factor and no setup token. Never enable on a reachable server. */
+  devMode: boolean
   backupHour: number
   backupKeep: number
 }
@@ -48,6 +50,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     cookieSecure: cookieSecure === 'true' ? true : cookieSecure === 'false' ? false : 'auto',
     setupToken: env.CNOTES_SETUP_TOKEN || null,
     secretKey: env.CNOTES_SECRET_KEY || null,
+    devMode: env.DEV_MODE === 'true',
     backupHour: int(env.BACKUP_HOUR, 3, 'BACKUP_HOUR', 0, 23),
     backupKeep: int(env.BACKUP_KEEP, 14, 'BACKUP_KEEP', 1, 365),
   }

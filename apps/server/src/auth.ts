@@ -89,13 +89,17 @@ export class AuthService {
     return row ? toPublic(row) : null
   }
 
-  async createUser(username: string, displayName: string, password: string): Promise<PublicUser> {
+  async createUser(
+    username: string,
+    displayName: string | undefined,
+    password: string,
+  ): Promise<PublicUser> {
     const exists = this.db.prepare('SELECT 1 FROM users WHERE username = ?').get(username)
     if (exists) throw new AuthError('That username is taken', 409)
     const user: UserRow = {
       id: randomId(),
       username,
-      display_name: displayName.trim(),
+      display_name: displayName?.trim() || username,
       password_hash: await argonHash(password, ARGON_OPTS),
       totp_secret_enc: null,
       totp_last_step: 0,
@@ -119,6 +123,17 @@ export class AuthService {
     this.db
       .prepare('UPDATE users SET password_hash = ? WHERE id = ?')
       .run(await argonHash(next, ARGON_OPTS), userId)
+  }
+
+  /** Checks a password only (dev mode, where there is no second step). */
+  async verifyPassword(username: string, password: string): Promise<PublicUser> {
+    const row = this.db.prepare('SELECT * FROM users WHERE username = ?').get(username) as
+      UserRow | undefined
+    const ok = row
+      ? await argonVerify(row.password_hash, password)
+      : (await argonVerify(await this.dummyHash, password), false)
+    if (!row || !ok) throw new AuthError('Wrong username or password', 401)
+    return toPublic(row)
   }
 
   /** Step 1: password. Returns the next step: enter a code, or enroll 2FA first. */

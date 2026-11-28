@@ -51,7 +51,11 @@ export async function authRoutes(app: FastifyInstance, opts: AuthRoutesOptions) 
 
   app.get('/state', { schema: { response: { 200: AuthState } } }, async (req) => {
     const session = sessionFromRequest(auth, req)
-    return { setupRequired: auth.userCount() === 0, user: session?.user ?? null }
+    return {
+      setupRequired: auth.userCount() === 0,
+      setupTokenRequired: !config.devMode,
+      user: session?.user ?? null,
+    }
   })
 
   app.post(
@@ -60,7 +64,9 @@ export async function authRoutes(app: FastifyInstance, opts: AuthRoutesOptions) 
     async (req, reply) => {
       const body = req.body as SetupRequest
       const token = opts.getSetupToken()
-      if (!token || auth.userCount() > 0 || !timingSafeEqualStr(body.setupToken.trim(), token)) {
+      const tokenOk =
+        config.devMode || (!!token && timingSafeEqualStr((body.setupToken ?? '').trim(), token))
+      if (auth.userCount() > 0 || !tokenOk) {
         return reply.code(403).send({ error: 'Setup is not available or the setup token is wrong' })
       }
       const user = await auth.createUser(body.username, body.displayName, body.password)
@@ -72,8 +78,13 @@ export async function authRoutes(app: FastifyInstance, opts: AuthRoutesOptions) 
   app.post(
     '/login',
     { ...strict, schema: { body: LoginRequest, response: { 200: LoginResponse } } },
-    async (req) => {
+    async (req, reply) => {
       const { username, password } = req.body as LoginRequest
+      if (config.devMode) {
+        const user = await auth.verifyPassword(username, password)
+        setSessionCookie(req, reply, user.id)
+        return { step: 'done' as const, user }
+      }
       return auth.startLogin(username, password)
     },
   )
