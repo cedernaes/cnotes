@@ -48,9 +48,12 @@ pnpm test:e2e       # Playwright tests against the production build (iPhone and 
 ## Running in production
 
 ```sh
-docker compose up -d
+docker compose up -d --build   # builds the image from this checkout
 docker compose logs cnotes     # first start: shows the setup token
 ```
+
+CI also publishes `ghcr.io/cedernaes/cnotes` from `main`. While the repository is private, pulling it
+needs `docker login ghcr.io` with a GitHub token that has `read:packages`.
 
 The server listens on port 3000 and stores everything in `./data`. Put it behind Nginx using
 `deploy/nginx.conf` (WebSocket upgrade on `/sync`, 50 MB uploads). Settings are environment

@@ -2,8 +2,12 @@
 # Cnotes behind an existing reverse proxy (see deploy/nginx.conf).
 services:
   cnotes:
+    # Built from this checkout. `docker compose up -d --build` rebuilds after a `git pull`.
+    # To use the published image instead (needs `docker login ghcr.io` while the
+    # repository is private), remove `build` and keep `image`.
+    build: .
     image: ghcr.io/cedernaes/cnotes:latest
-    # To build locally instead: comment out `image` and use `build: .`
+    pull_policy: build
     restart: unless-stopped
     ports:
       # Only reachable from the host; Nginx proxies to it.
