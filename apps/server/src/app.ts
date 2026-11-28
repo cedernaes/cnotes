@@ -2,18 +2,56 @@
 import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
+import cookie from '@fastify/cookie'
 import helmet from '@fastify/helmet'
+import multipart from '@fastify/multipart'
+import rateLimit from '@fastify/rate-limit'
 import fastifyStatic from '@fastify/static'
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox'
-import { HealthResponse } from '@cnotes/shared'
+import { HealthResponse, MAX_UPLOAD_BYTES } from '@cnotes/shared'
 import Fastify from 'fastify'
+import { AuthService } from './auth'
+import { BackupScheduler } from './backup'
 import type { Config } from './config'
+import { openDb } from './db'
+import { buildExport, exportZipName } from './export'
+import { FileStore } from './files'
+import { requireSession } from './http'
+import { Projection } from './projection'
+import { authRoutes } from './routes/auth'
+import { fileRoutes } from './routes/files'
+import { searchRoutes } from './routes/search'
+import { loadSecretKey, randomId } from './secrets'
+import { SYNC_PATH, SyncServer } from './sync'
 
-export async function buildApp(config: Config) {
+export async function buildApp(config: Config, opts: { backups?: boolean } = {}) {
   const app = Fastify({
     logger: { level: config.logLevel },
     trustProxy: config.trustProxy,
+    bodyLimit: 1024 * 1024,
   }).withTypeProvider<TypeBoxTypeProvider>()
+
+  fs.mkdirSync(config.dataDir, { recursive: true })
+  const db = openDb(config.dataDir)
+  const auth = new AuthService(db, loadSecretKey(config.dataDir, config.secretKey ?? undefined))
+  const projection = new Projection(db)
+  const files = new FileStore(db, config.dataDir)
+
+  let setupToken: string | null = null
+  if (auth.userCount() === 0) {
+    setupToken = config.setupToken ?? randomId(9)
+    if (!config.setupToken) {
+      app.log.warn(
+        `No accounts yet. Open Cnotes in a browser and use this setup token: ${setupToken}`,
+      )
+    }
+  }
+  const getSetupToken = () => (auth.userCount() === 0 ? setupToken : null)
+
+  await app.register(cookie)
+  await app.register(rateLimit, { global: false })
+  await app.register(multipart, { limits: { fileSize: MAX_UPLOAD_BYTES, files: 1, fields: 0 } })
+  app.decorateRequest('session', null)
 
   const indexFile = config.webRoot ? findIndexFile(config.webRoot) : null
   // The prerendered shell contains small inline bootstrap scripts from
@@ -42,10 +80,65 @@ export async function buildApp(config: Config) {
     },
   })
 
+  // CSRF protection on top of SameSite=Strict cookies: state-changing
+  // requests from a browser must come from our own origin.
+  app.addHook('onRequest', async (req, reply) => {
+    if (req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS') return
+    const origin = req.headers.origin
+    if (origin) {
+      let host: string | null = null
+      try {
+        host = new URL(origin).host
+      } catch {
+        /* invalid */
+      }
+      if (host !== req.headers.host)
+        return reply.code(403).send({ error: 'Cross-origin request blocked' })
+    } else {
+      const site = req.headers['sec-fetch-site']
+      if (site && site !== 'same-origin' && site !== 'none') {
+        return reply.code(403).send({ error: 'Cross-origin request blocked' })
+      }
+    }
+  })
+
+  const sync = new SyncServer(db, auth, projection, app.log, (h) => app.parseCookie(h))
+  app.server.on('upgrade', (req, socket, head) => {
+    const url = req.url ?? ''
+    if (url === SYNC_PATH || url.startsWith(`${SYNC_PATH}?`) || url.startsWith(`${SYNC_PATH}/`)) {
+      sync.handleUpgrade(req, socket, head)
+    } else {
+      socket.destroy()
+    }
+  })
+
   app.get('/api/health', { schema: { response: { 200: HealthResponse } } }, async () => ({
     status: 'ok' as const,
     version: config.version,
   }))
+
+  await app.register(
+    async (api) => {
+      await api.register(authRoutes, {
+        prefix: '/auth',
+        auth,
+        config,
+        getSetupToken,
+        onSessionRevoked: (id: string) => sync.closeSession(id),
+      })
+      await api.register(fileRoutes, { auth, files, projection })
+      await api.register(searchRoutes, { auth, db })
+      api.get('/export', { preHandler: requireSession(auth) }, async (_req, reply) => {
+        const zip = buildExport((name) => sync.loadStored(name), files)
+        return reply
+          .header('Content-Type', 'application/zip')
+          .header('Content-Disposition', `attachment; filename="${exportZipName()}"`)
+          .header('Cache-Control', 'no-store')
+          .send(Buffer.from(zip))
+      })
+    },
+    { prefix: '/api' },
+  )
 
   if (config.webRoot && indexFile) {
     await app.register(fastifyStatic, {
@@ -70,9 +163,25 @@ export async function buildApp(config: Config) {
       }
       return reply.code(404).send({ error: 'Not Found' })
     })
+  } else {
+    app.setNotFoundHandler((_req, reply) => reply.code(404).send({ error: 'Not Found' }))
   }
 
-  return app
+  const backups = new BackupScheduler(db, config.dataDir, app.log, {
+    hour: config.backupHour,
+    keep: config.backupKeep,
+  })
+  if (opts.backups !== false) backups.start()
+
+  app.addHook('onClose', async () => {
+    backups.stop()
+    await sync.close()
+    db.close()
+  })
+
+  return Object.assign(app, {
+    cnotes: { db, auth, sync, files, projection, backups, getSetupToken },
+  })
 }
 
 /** TanStack Start's SPA mode writes the app shell as _shell.html; fall back to index.html. */

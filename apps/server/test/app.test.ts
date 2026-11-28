@@ -3,12 +3,14 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { buildApp, inlineScriptHashes } from '../src/app'
+import { inlineScriptHashes } from '../src/app'
 import { loadConfig } from '../src/config'
+import { makeApp, type TestApp } from './helpers'
 
-describe('server', () => {
+describe('static app serving', () => {
   let webRoot: string
-  let app: Awaited<ReturnType<typeof buildApp>>
+  let app: TestApp
+  let cleanup: () => Promise<void>
 
   beforeAll(async () => {
     webRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'cnotes-web-'))
@@ -18,16 +20,11 @@ describe('server', () => {
     )
     fs.mkdirSync(path.join(webRoot, 'assets'))
     fs.writeFileSync(path.join(webRoot, 'assets', 'app-abc123.js'), 'console.log(1)')
-    app = await buildApp({
-      ...loadConfig({}),
-      webRoot,
-      logLevel: 'silent',
-      version: '1.2.3',
-    })
+    ;({ app, cleanup } = await makeApp({ webRoot }))
   })
 
   afterAll(async () => {
-    await app.close()
+    await cleanup()
     fs.rmSync(webRoot, { recursive: true, force: true })
   })
 
@@ -57,17 +54,23 @@ describe('server', () => {
     expect(res.json()).toEqual({ error: 'Not Found' })
   })
 
-  it('sends security headers', async () => {
+  it('sends security headers and allows the shell scripts by hash only', async () => {
     const res = await app.inject({ method: 'GET', url: '/api/health' })
-    expect(res.headers['content-security-policy']).toContain("default-src 'self'")
+    const csp = String(res.headers['content-security-policy'])
+    expect(csp).toContain("default-src 'self'")
+    expect(csp).toContain(inlineScriptHashes('<script>window.x=1</script>')[0])
+    expect(csp).not.toMatch(/script-src[^;]*unsafe-inline/)
     expect(res.headers['x-content-type-options']).toBe('nosniff')
   })
 
-  it('allows the shell inline scripts by hash only', async () => {
-    const res = await app.inject({ method: 'GET', url: '/api/health' })
-    const csp = String(res.headers['content-security-policy'])
-    expect(csp).toContain(inlineScriptHashes('<script>window.x=1</script>')[0])
-    expect(csp).not.toContain("unsafe-inline' ;script")
+  it('blocks cross-origin state-changing requests', async () => {
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/auth/login',
+      headers: { origin: 'https://evil.example', host: 'notes.example.se' },
+      payload: { username: 'x', password: 'y' },
+    })
+    expect(res.statusCode).toBe(403)
   })
 })
 
@@ -85,10 +88,11 @@ describe('loadConfig', () => {
   it('parses TRUST_PROXY', () => {
     expect(loadConfig({}).trustProxy).toBe(false)
     expect(loadConfig({ TRUST_PROXY: 'true' }).trustProxy).toBe(true)
-    expect(loadConfig({ TRUST_PROXY: '172.18.0.1' }).trustProxy).toBe('172.18.0.1')
+    expect(loadConfig({ TRUST_PROXY: '172.16.0.0/12' }).trustProxy).toBe('172.16.0.0/12')
   })
 
-  it('rejects an invalid port', () => {
+  it('rejects invalid numbers', () => {
     expect(() => loadConfig({ PORT: 'abc' })).toThrow('Invalid PORT')
+    expect(() => loadConfig({ BACKUP_HOUR: '25' })).toThrow('Invalid BACKUP_HOUR')
   })
 })
