@@ -13,8 +13,8 @@ export default defineConfig({
     proxy: {
       // The Fastify server (pnpm --filter @cnotes/server dev). Keep the Host
       // header (changeOrigin: false) so the server's same-origin check passes.
-      '/api': { target: 'http://localhost:3000', changeOrigin: false },
-      '/sync': { target: 'ws://localhost:3000', ws: true, changeOrigin: false },
+      '/api': { target: 'http://127.0.0.1:3000', changeOrigin: false },
+      '/sync': { target: 'ws://127.0.0.1:3000', ws: true, changeOrigin: false },
     },
   },
   plugins: [
