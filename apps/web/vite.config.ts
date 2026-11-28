@@ -5,6 +5,10 @@ import viteReact from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
 export default defineConfig({
+  // TanStack Start prerenders the SPA shell through a Vite preview server.
+  // Bind it to IPv4 explicitly: in Docker, "localhost" can resolve to ::1
+  // while the prerenderer connects to 127.0.0.1.
+  preview: { host: '127.0.0.1' },
   server: {
     proxy: {
       // The Fastify server (pnpm --filter @cnotes/server dev)
