@@ -2,8 +2,7 @@
 services:
   cnotes:
     # Built from this checkout. `docker compose up -d --build` rebuilds after a `git pull`.
-    # To use the published image instead (needs `docker login ghcr.io` while the
-    # repository is private), remove `build` and keep `image`.
+    # To use the published image instead, remove `build` and `pull_policy` and keep `image`.
     build: .
     image: ghcr.io/cedernaes/cnotes:latest
     pull_policy: build

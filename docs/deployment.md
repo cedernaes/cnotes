@@ -9,8 +9,8 @@ docker compose up -d --build   # builds the image from this checkout
 docker compose logs cnotes     # first start: shows the setup token
 ```
 
-CI also publishes `ghcr.io/cedernaes/cnotes` from `main`. While the repository is private, pulling it
-needs `docker login ghcr.io` with a GitHub token that has `read:packages`.
+CI also publishes the image `ghcr.io/cedernaes/cnotes` from `main`. To use it instead of building
+from the checkout, see the comment in `compose.yaml`.
 
 The server listens on port 3000 and stores everything in `./data`. Settings are environment
 variables, see `apps/server/.env.example`.
