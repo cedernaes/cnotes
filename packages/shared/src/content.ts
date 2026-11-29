@@ -21,7 +21,7 @@ function isTrue(v: unknown): boolean {
 function inlineText(el: Y.XmlElement | Y.XmlFragment): string {
   let out = ""
   for (const c of children(el)) {
-    if (c instanceof Y.XmlText) out += c.toString().replace(/<[^>]*>/g, "")
+    if (c instanceof Y.XmlText) out += textOf(c)
     else if (c instanceof Y.XmlElement) {
       if (c.nodeName === "hardBreak") out += "\n"
       else out += inlineText(c)

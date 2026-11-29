@@ -115,6 +115,26 @@ describe("content helpers", () => {
     )
   })
 
+  it("keeps angle brackets that are part of the text", () => {
+    const f = fragment(
+      ["paragraph", {}, "if a < b and c > d"],
+      ["codeBlock", { language: "html" }, "<script>alert(1)</script>"],
+    )
+    expect(contentToText(f)).toBe("if a < b and c > d\n<script>alert(1)</script>")
+    expect(contentToMarkdown(f)).toBe(
+      "if a \\< b and c \\> d\n\n```html\n<script>alert(1)</script>\n```\n",
+    )
+  })
+
+  it("leaves mark attributes out of plain text", () => {
+    const f = fragment([
+      "paragraph",
+      {},
+      [{ text: "site", marks: { link: { href: 'https://ica.se/?q=">' } } }],
+    ])
+    expect(contentToText(f)).toBe("site")
+  })
+
   it("escapes Markdown characters in text", () => {
     expect(contentToMarkdown(fragment(["paragraph", {}, "2 * 3 = [6]"]))).toBe(
       "2 \\* 3 = \\[6\\]\n",
