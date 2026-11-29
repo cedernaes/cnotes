@@ -1,6 +1,6 @@
 # Development
 
-Requires Node 22 (see `.nvmrc`) and pnpm (`corepack enable`).
+Requires Node 26 (see `.nvmrc`) and pnpm (`npm install -g corepack && corepack enable`).
 
 ```sh
 pnpm install

@@ -11,7 +11,7 @@ await build({
   outfile: 'dist/index.js',
   bundle: true,
   platform: 'node',
-  target: 'node22',
+  target: 'node26',
   format: 'esm',
   sourcemap: true,
   // Also externalize subpath imports such as '@sinclair/typebox/value'.

@@ -1,9 +1,10 @@
-# syntax=docker/dockerfile:1
-
-FROM node:22-bookworm-slim AS base
+# Base images are pinned by digest; Dependabot updates the tag and digest together.
+FROM node:26-bookworm-slim@sha256:0042e17d232a87a2cd485be1da7900fca4d10a4ad11b29e9285da1d2e54798c9 AS base
 ENV PNPM_HOME=/pnpm PATH=/pnpm:$PATH
-RUN corepack enable
 WORKDIR /src
+# Node no longer bundles corepack, so install the pnpm version from package.json
+COPY package.json ./
+RUN npm install --global "$(node -p 'require("./package.json").packageManager')"
 
 FROM base AS build
 COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
@@ -18,7 +19,7 @@ RUN pnpm build
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
     pnpm deploy --legacy --prod --filter @cnotes/server /out/server
 
-FROM node:22-bookworm-slim AS runtime
+FROM node:26-bookworm-slim@sha256:0042e17d232a87a2cd485be1da7900fca4d10a4ad11b29e9285da1d2e54798c9 AS runtime
 ARG CNOTES_VERSION=0.0.0
 ENV NODE_ENV=production \
     HOST=0.0.0.0 \

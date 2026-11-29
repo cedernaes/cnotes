@@ -21,7 +21,7 @@ Licensed under AGPL-3.0-or-later. See [LICENSE](LICENSE).
 
 ## Development
 
-Requires Node 22 and pnpm (`corepack enable`).
+Requires Node 26 and pnpm (`npm install -g corepack && corepack enable`).
 
 ```sh
 pnpm install
