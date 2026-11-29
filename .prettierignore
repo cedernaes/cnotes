@@ -1,6 +1,6 @@
 pnpm-lock.yaml
 LICENSE
-apps/web/src/routeTree.gen.ts
+src/frontend/src/routeTree.gen.ts
 dist
 .output
 *.md

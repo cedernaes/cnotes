@@ -21,7 +21,7 @@ export default defineConfig({
   // Runs the production server against the built web app (`pnpm build` first),
   // with a fresh data folder each run.
   webServer: {
-    command: 'rm -rf test-results/e2e-data && node ../server/dist/index.js',
+    command: 'rm -rf test-results/e2e-data && node ../backend/dist/index.js',
     url: `http://localhost:${PORT}/api/health`,
     reuseExistingServer: false,
     env: {

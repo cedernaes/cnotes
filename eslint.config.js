@@ -17,9 +17,9 @@ export default tseslint.config(
   ...tseslint.configs.recommended,
   {
     files: [
-      'apps/server/**/*.{ts,js}',
-      'apps/web/scripts/**/*.js',
-      'apps/web/*.ts',
+      'src/backend/**/*.{ts,js}',
+      'src/frontend/scripts/**/*.js',
+      'src/frontend/*.ts',
       'packages/**/*.ts',
       '*.js',
       '*.ts',
@@ -27,7 +27,7 @@ export default tseslint.config(
     languageOptions: { globals: globals.node },
   },
   {
-    files: ['apps/web/**/*.{ts,tsx}'],
+    files: ['src/frontend/**/*.{ts,tsx}'],
     languageOptions: { globals: globals.browser },
     plugins: { 'react-hooks': reactHooks },
     rules: reactHooks.configs.recommended.rules,

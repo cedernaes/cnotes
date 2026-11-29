@@ -13,7 +13,7 @@ CI also publishes the image `ghcr.io/cedernaes/cnotes` from `main`. To use it in
 from the checkout, see the comment in `compose.yaml`.
 
 The server listens on port 3000 and stores everything in `./data`. Settings are environment
-variables, see `apps/server/.env.example`.
+variables, see `src/backend/.env.example`.
 
 ## Nginx
 

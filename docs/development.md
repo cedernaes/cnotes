@@ -4,13 +4,13 @@ Requires Node 26 (see `.nvmrc`) and pnpm (`npm install -g corepack && corepack e
 
 ```sh
 pnpm install
-cp apps/server/.env.example apps/server/.env   # optional
+cp src/backend/.env.example src/backend/.env   # optional
 pnpm dev          # web app on http://localhost:5173, server on :3000 (Vite proxies /api and /sync)
 ```
 
 `pnpm dev` runs the server with `DEV_MODE=true`: no setup token and no two-factor, just a
 username and password. Never set `DEV_MODE` on a server others can reach. Data is stored in
-`apps/server/data/`; delete it to start over.
+`src/backend/data/`; delete it to start over.
 
 Without it (production), the server prints a setup token in its log on first start. Open the
 app, enter the token and create the first account. Two-factor is set up at the first sign-in.
@@ -30,17 +30,17 @@ To run the production build locally (setup token and two-factor on):
 
 ```sh
 pnpm build
-WEB_ROOT=../web/dist/client pnpm start   # http://localhost:3000
+WEB_ROOT=../frontend/dist/client pnpm start   # http://localhost:3000
 ```
 
 ## Layout
 
 | Path | What |
 |---|---|
-| `apps/web` | TanStack Start app (React, TSX, Vite) in SPA mode. `scripts/generate-sw.js` builds the service worker after the Vite build |
-| `apps/web/src/lib` | Sync (Yjs documents, IndexedDB, one shared WebSocket), auth state, workspace helpers |
-| `apps/web/src/components/Editor.tsx` | TipTap editor bound to the page's Yjs document |
-| `apps/server/src` | Fastify server: `/api` (auth, files, search, export), `/sync` (Hocuspocus), static web app |
+| `src/frontend` | TanStack Start app (React, TSX, Vite) in SPA mode. `scripts/generate-sw.js` builds the service worker after the Vite build |
+| `src/frontend/src/lib` | Sync (Yjs documents, IndexedDB, one shared WebSocket), auth state, workspace helpers |
+| `src/frontend/src/components/Editor.tsx` | TipTap editor bound to the page's Yjs document |
+| `src/backend/src` | Fastify server: `/api` (auth, files, search, export), `/sync` (Hocuspocus), static web app |
 | `packages/shared` | Document model (page tree, pins), content helpers (text, tasks, Markdown), API schemas |
 
 ### How data flows

@@ -2,6 +2,6 @@ import { defineConfig } from 'vitest/config'
 
 export default defineConfig({
   test: {
-    projects: ['apps/server', 'packages/shared'],
+    projects: ['src/backend', 'packages/shared'],
   },
 })

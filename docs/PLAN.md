@@ -119,7 +119,7 @@ Other server pieces:
 
 | Part | Choice |
 |---|---|
-| Database | SQLite (`better-sqlite3`) in WAL mode, with plain SQL migrations (`apps/server/src/db.ts`); small enough that an ORM adds more than it saves |
+| Database | SQLite (`better-sqlite3`) in WAL mode, with plain SQL migrations (`src/backend/src/db.ts`); small enough that an ORM adds more than it saves |
 | Search | SQLite FTS5 |
 | Passwords | Argon2id (`@node-rs/argon2`) |
 | 2FA | TOTP (RFC 6238, works with any authenticator app) + one-time recovery codes |
@@ -138,8 +138,8 @@ TanStack Start can also run server code itself (SSR and "server functions"). We 
 ### 4.4 Repo layout and tooling
 
 ```
-apps/web        TanStack Start app (React, TSX, Vite)
-apps/server     Fastify + Hocuspocus
+src/frontend    TanStack Start app (React, TSX, Vite)
+src/backend     Fastify + Hocuspocus
 packages/shared Shared types, schemas, document schema version, editor extensions list
 docs/           This plan, deployment notes
 ```

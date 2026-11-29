@@ -28,6 +28,6 @@ pnpm install
 pnpm dev   # http://localhost:5173
 ```
 
-Dev mode skips the setup token and two-factor. Data is stored in `apps/server/data/`.
+Dev mode skips the setup token and two-factor. Data is stored in `src/backend/data/`.
 
 Checks and builds: [docs/development.md](docs/development.md). Running it on a server: [docs/deployment.md](docs/deployment.md).
