@@ -4,16 +4,82 @@ cnotes runs as one Docker container behind a reverse proxy, such as Nginx, that 
 
 ## Running the container
 
+The server listens on port 3000 and stores everything in `/data` inside the container, which
+Compose mounts from `./data` next to `compose.yaml`. Settings are environment variables, see
+`src/backend/.env.example`. The image already sets `PORT`, `DATA_DIR` and `WEB_ROOT`, so leave those
+out.
+
+### With the published image
+
+CI publishes the image `ghcr.io/cedernaes/cnotes:latest` from `main`, so the server doesn't need a
+checkout. Make a folder for cnotes and put this `compose.yaml` in it:
+
+```yaml
+services:
+  cnotes:
+    image: ghcr.io/cedernaes/cnotes:latest
+    restart: unless-stopped
+    ports:
+      # Only reachable from the host; Nginx proxies to it.
+      - "127.0.0.1:3000:3000"
+    environment:
+      # Address of Nginx as seen from the container, so logs and rate limits see real client IPs.
+      TRUST_PROXY: "172.16.0.0/12"
+      LOG_LEVEL: info
+      # Optional, see src/backend/.env.example:
+      # CNOTES_SETUP_TOKEN: choose-a-token-for-the-first-account
+      # BACKUP_HOUR: "3"
+      # BACKUP_KEEP: "14"
+    volumes:
+      - ./data:/data
+```
+
+Then, in that folder:
+
 ```sh
-docker compose up -d --build   # builds the image from this checkout
+docker compose up -d
+docker compose logs cnotes   # first start: shows the setup token
+```
+
+To update to the latest image:
+
+```sh
+docker compose pull
+docker compose up -d
+```
+
+### From a checkout
+
+The `compose.yaml` in this repository builds the image from the checkout:
+
+```sh
+docker compose up -d --build   # also after a git pull, to rebuild
 docker compose logs cnotes     # first start: shows the setup token
 ```
 
-CI also publishes the image `ghcr.io/cedernaes/cnotes` from `main`. To use it instead of building
-from the checkout, see the comment in `compose.yaml`.
+### When Nginx runs in a container
 
-The server listens on port 3000 and stores everything in `./data`. Settings are environment
-variables, see `src/backend/.env.example`.
+`127.0.0.1:3000` is only reachable from the host itself. If Nginx runs in a container of its own,
+publish the port on all interfaces instead:
+
+```yaml
+ports:
+  - "3000:3000"
+```
+
+Then point Nginx at the host's Docker bridge address, usually `http://172.17.0.1:3000`. Port 3000
+is now also reachable from your local network, over plain HTTP.
+
+In a checkout, make this change in a `compose.override.yaml` next to `compose.yaml`. Compose reads
+it automatically, and `git pull` leaves it alone. The `!override` tag (Compose 2.24.4 or later)
+replaces the port list instead of adding to it:
+
+```yaml
+services:
+  cnotes:
+    ports: !override
+      - "3000:3000"
+```
 
 ## Nginx
 
