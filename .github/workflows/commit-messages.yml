@@ -1,0 +1,118 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+name: Commit messages
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: commit-messages-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  no-ai-attribution:
+    name: No AI attribution
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Reject AI sign-offs and Claude-Session trailers
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          shopt -s nocasematch
+
+          # Names and domains that mark a trailer as written for an AI tool.
+          # Each must start a word, so "Haider" doesn't match "aider".
+          ai='\b(claude|anthropic|copilot|openai|chatgpt|gpt|codex|gemini|cursoragent|devin-ai|aider)'
+          # A model version: a number standing as its own word ("Claude Opus 5.5",
+          # "Gemini 2") or a dotted version ("Qwen2.5"). Checked against the name
+          # only, never the email; handles like "jsmith92" pass.
+          version='(^|[[:space:]])[0-9]+(\.[0-9]+)*([[:space:]]|$)|[0-9]\.[0-9]'
+          trailer='^[[:space:]]*[a-z-]+-by:(.*)'
+          session='^[[:space:]]*claude-session:'
+          footer='generated with \[?claude code'
+
+          # Prints "number:line" for each attribution line of the message on stdin:
+          # 1. Any "*-by:" trailer (Co-Authored-By, Signed-off-by, Assisted-by, ...)
+          #    whose name or email names an AI, or whose name has a model version.
+          # 2. Any Claude-Session trailer.
+          # 3. The "Generated with Claude Code" footer.
+          attribution_lines() {
+            local n=0 line value name
+            while IFS= read -r line; do
+              n=$((n + 1))
+              if [[ $line =~ $session || $line =~ $footer ]]; then
+                echo "$n:$line"
+              elif [[ $line =~ $trailer ]]; then
+                value=${BASH_REMATCH[1]}
+                # The name is what's left after removing "<email>" and bare emails.
+                name=$(sed -E 's/<[^>]*>//g; s/[^[:space:]]+@[^[:space:]]+//g' <<<"$value")
+                if [[ $value =~ $ai || $name =~ $version ]]; then
+                  echo "$n:$line"
+                fi
+              fi
+            done
+          }
+
+          total=0
+          flagged=0
+          report=''
+          # Oldest first, the same order "git rebase -i" lists them in.
+          for sha in $(git rev-list --reverse "${BASE_SHA}..${HEAD_SHA}"); do
+            total=$((total + 1))
+            matches=$(git log -1 --format=%B "$sha" | attribution_lines)
+            [ -n "$matches" ] || continue
+            flagged=$((flagged + 1))
+            # Every line is indented, so nothing from a commit message can
+            # start a workflow command.
+            report+="    ${sha:0:7} $(git log -1 --format=%s "$sha")"$'\n'
+            report+=$(sed -E 's/^([0-9]+):/        line \1: /' <<<"$matches")$'\n\n'
+          done
+
+          if [ "$flagged" -eq 0 ]; then
+            echo "No AI attribution found in ${total} commit(s)."
+            exit 0
+          fi
+
+          echo "::error title=AI attribution in commit messages::${flagged} of ${total} commit(s) in this pull request credit an AI tool in the commit message. Reword those commits to delete the attribution lines, then force-push. The job log lists the lines and the exact steps."
+          cat <<EOF
+
+          This project doesn't accept AI attribution in commit messages: no
+          Co-Authored-By or Signed-off-by lines naming an AI tool or model, no
+          Claude-Session links, and no "Generated with Claude Code" footers.
+
+          These commits have lines like that:
+
+          ${report}How to fix it (your code changes stay exactly as they are):
+
+            1. Start an interactive rebase from where your branch begins:
+
+                 git fetch origin
+                 git rebase -i \$(git merge-base HEAD origin/${BASE_REF})
+
+            2. In the editor, change "pick" to "reword" (or just "r") on each
+               commit listed above, then save and close.
+
+            3. Git then opens each of those commit messages in turn. Delete the
+               lines listed above, then save and close.
+
+            4. Update the pull request:
+
+                 git push --force-with-lease
+
+            If only your latest commit is affected, "git commit --amend" followed
+            by step 4 is enough.
+
+          If a tool adds these lines for you, turn off its commit attribution
+          setting so your next commits don't get them again.
+          EOF
+          exit 1
