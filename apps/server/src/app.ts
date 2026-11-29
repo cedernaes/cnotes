@@ -47,7 +47,7 @@ export async function buildApp(config: Config, opts: { backups?: boolean } = {})
     setupToken = config.setupToken ?? randomId(9)
     if (!config.setupToken) {
       app.log.warn(
-        `No accounts yet. Open Cnotes in a browser and use this setup token: ${setupToken}`,
+        `No accounts yet. Open cnotes in a browser and use this setup token: ${setupToken}`,
       )
     }
   }

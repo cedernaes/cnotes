@@ -1,8 +1,8 @@
-# Cnotes: architecture and roadmap plan
+# cnotes: architecture and roadmap plan
 
 Status: draft for review (updated 2026-11-28 with the family's answers)
 
-Cnotes is a self-hosted, Notion-like app for household information: shopping and packing lists, notes, manuals and anything else we want to find again. It is mobile first, works offline, lets both of us edit the same page at once, and is licensed AGPL-3.0-or-later.
+cnotes is a self-hosted, Notion-like app for household information: shopping and packing lists, notes, manuals and anything else we want to find again. It is mobile first, works offline, lets both of us edit the same page at once, and is licensed AGPL-3.0-or-later.
 
 This document proposes the architecture, stack, data model and a phased roadmap. Decisions already made are listed in section 1; remaining open questions are at the end.
 
@@ -128,7 +128,7 @@ Other server pieces:
 
 ### 4.3 How TanStack Start fits with a separate backend
 
-TanStack Start can also run server code itself (SSR and "server functions"). We recommend **not** using that for Cnotes, and running Start in SPA mode with Fastify as the only backend:
+TanStack Start can also run server code itself (SSR and "server functions"). We recommend **not** using that for cnotes, and running Start in SPA mode with Fastify as the only backend:
 
 - **Offline first:** the app must open with no network. A static app shell cached by the service worker does that reliably; server-rendered pages do not help offline and complicate caching.
 - **Stability:** Start's server runtime is young and changes quickly. Keeping all server logic in Fastify means framework churn only affects the UI build, and the security-sensitive part (auth, files) sits on a mature, stable framework.
@@ -227,14 +227,14 @@ Two accounts also give "last edited by" on pages and authorship in history.
 
 ## 8. Mobile-first PWA, and iOS limits
 
-Both phones install Cnotes from the browser to the home screen and run it full-screen like an app.
+Both phones install cnotes from the browser to the home screen and run it full-screen like an app.
 
 | Topic | Android (Chrome) | iPhone | What we do |
 |---|---|---|---|
 | Install | Install prompt | Manual: Share → "Add to Home Screen" | One-time install hint on iOS |
 | Offline storage | Persistent | Can be evicted under storage pressure (home-screen apps are exempt from Safari's 7-day rule) | Request `navigator.storage.persist()`; server is the source of truth, so eviction only risks *unsynced* edits; clear "not synced yet" indicator |
 | Background sync | Supported | Not supported: sync only while the app is open | Sync on open, on resume and on every change |
-| Share into Cnotes from other apps | Web Share Target works | Not supported | Android: share links/photos to a page (phase 3) |
+| Share into cnotes from other apps | Web Share Target works | Not supported | Android: share links/photos to a page (phase 3) |
 | Push notifications | Supported | Supported for home-screen apps (iOS 16.4+) | Not planned for MVP |
 | Camera / photos | Supported | Supported | Inline photos from camera or library |
 | Storage isolation | | Home-screen app has separate storage from Safari | Log in once inside the installed app |
@@ -285,7 +285,7 @@ server {
 
 - `LICENSE` (AGPL-3.0) is in the repo; source files carry `SPDX-License-Identifier: AGPL-3.0-or-later`.
 - Planned dependencies (Yjs, Hocuspocus, TipTap open-source, React, TanStack, Fastify, SQLite, sharp) are MIT/BSD/Apache-2.0/public domain and compatible. Avoid TipTap Pro and other proprietary add-ons.
-- AGPL section 13: anyone running a modified Cnotes for other users over a network must offer them the source. An "About" screen links to the repo (configurable for forks).
+- AGPL section 13: anyone running a modified cnotes for other users over a network must offer them the source. An "About" screen links to the repo (configurable for forks).
 - Contributions: DCO sign-off rather than a CLA.
 
 ---

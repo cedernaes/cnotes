@@ -16,7 +16,7 @@ describe('static app serving', () => {
     webRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'cnotes-web-'))
     fs.writeFileSync(
       path.join(webRoot, '_shell.html'),
-      '<!doctype html><title>Cnotes</title><script>window.x=1</script>',
+      '<!doctype html><title>cnotes</title><script>window.x=1</script>',
     )
     fs.mkdirSync(path.join(webRoot, 'assets'))
     fs.writeFileSync(path.join(webRoot, 'assets', 'app-abc123.js'), 'console.log(1)')
@@ -39,7 +39,7 @@ describe('static app serving', () => {
     expect(res.statusCode).toBe(200)
     expect(res.headers['content-type']).toContain('text/html')
     expect(res.headers['cache-control']).toBe('no-cache')
-    expect(res.body).toContain('<title>Cnotes</title>')
+    expect(res.body).toContain('<title>cnotes</title>')
   })
 
   it('caches hashed assets forever', async () => {

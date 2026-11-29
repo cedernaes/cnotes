@@ -5,9 +5,9 @@ import { STATE } from './helpers'
 test.describe('signed out', () => {
   test('shows the sign-in screen and the manifest', async ({ page, request }) => {
     await page.goto('/')
-    await expect(page.getByRole('heading', { name: 'Sign in to Cnotes' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Sign in to cnotes' })).toBeVisible()
     const manifest = await (await request.get('/manifest.webmanifest')).json()
-    expect(manifest).toMatchObject({ name: 'Cnotes', display: 'standalone', start_url: '/' })
+    expect(manifest).toMatchObject({ name: 'cnotes', display: 'standalone', start_url: '/' })
   })
 
   test('rejects a wrong password', async ({ page }) => {
@@ -35,7 +35,7 @@ test.describe('signed in', () => {
 
     await page.getByRole('link', { name: 'Settings' }).click()
     await expect(page.getByText('Signed in as Sara (sara)')).toBeVisible()
-    await page.getByRole('link', { name: 'About Cnotes' }).click()
+    await page.getByRole('link', { name: 'About cnotes' }).click()
     await expect(page.getByRole('link', { name: 'Source code' })).toHaveAttribute(
       'href',
       'https://github.com/cedernaes/cnotes',

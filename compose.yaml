@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Cnotes behind an existing reverse proxy (see deploy/nginx.conf).
+# cnotes behind an existing reverse proxy (see deploy/nginx.conf).
 services:
   cnotes:
     # Built from this checkout. `docker compose up -d --build` rebuilds after a `git pull`.

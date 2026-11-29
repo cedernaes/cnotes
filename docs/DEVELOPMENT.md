@@ -76,8 +76,8 @@ variables, see `apps/server/.env.example`.
 - Copy `data/backups/`, `data/files/` and `data/secret.key` off the server, for example with restic
   or rclone. `secret.key` is needed to read the two-factor secrets; without it, people set up
   two-factor again.
-- To restore: stop Cnotes, copy a backup to `data/cnotes.sqlite` (remove `cnotes.sqlite-wal` and
-  `-shm`), restore `files/` and `secret.key`, start Cnotes.
+- To restore: stop cnotes, copy a backup to `data/cnotes.sqlite` (remove `cnotes.sqlite-wal` and
+  `-shm`), restore `files/` and `secret.key`, start cnotes.
 - Settings → Export everything downloads all pages as Markdown with attachments.
 
 All source files carry `SPDX-License-Identifier: AGPL-3.0-or-later`.

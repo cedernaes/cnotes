@@ -71,7 +71,7 @@ export function SetupScreen({ tokenRequired }: { tokenRequired: boolean }) {
             name="setupToken"
             required
             autoComplete="off"
-            hint="Printed in the server log when Cnotes starts (docker compose logs cnotes)."
+            hint="Printed in the server log when cnotes starts (docker compose logs cnotes)."
           />
         )}
         <Field
@@ -240,7 +240,7 @@ function Enroll({
     <Shell title="Set up two-factor">
       <Card className="space-y-3 text-sm">
         <p>
-          Cnotes asks for a code from an authenticator app (for example Google Authenticator,
+          cnotes asks for a code from an authenticator app (for example Google Authenticator,
           Microsoft Authenticator, 1Password or the iPhone Passwords app) each time you sign in on a
           new device.
         </p>

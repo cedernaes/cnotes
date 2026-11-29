@@ -306,7 +306,7 @@ export class AuthService {
 
   private totp(username: string, secret: string): OTPAuth.TOTP {
     return new OTPAuth.TOTP({
-      issuer: 'Cnotes',
+      issuer: 'cnotes',
       label: username,
       algorithm: 'SHA1',
       digits: 6,

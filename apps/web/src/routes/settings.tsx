@@ -42,7 +42,7 @@ function Settings() {
         <SectionTitle>About</SectionTitle>
         <p className="text-sm">
           <Link to="/about" className="underline">
-            About Cnotes
+            About cnotes
           </Link>{' '}
           ·{' '}
           <a href={DEFAULT_SOURCE_URL} className="underline" target="_blank" rel="noreferrer">
