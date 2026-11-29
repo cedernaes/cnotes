@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
 // Bundles the server (and the shared workspace package) into dist/index.js.
 // Third-party dependencies stay external and are installed in the Docker image.
 import { readFileSync } from 'node:fs'

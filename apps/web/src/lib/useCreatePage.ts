@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
 import { useNavigate } from '@tanstack/react-router'
 import { useUser } from './auth'
 import { createPage } from './workspace'

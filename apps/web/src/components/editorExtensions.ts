@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
 import { CONTENT_FIELD, FILE_URL_PREFIX } from '@cnotes/shared'
 import { mergeAttributes, Node } from '@tiptap/core'
 import Collaboration from '@tiptap/extension-collaboration'

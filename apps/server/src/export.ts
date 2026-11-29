@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
 // Exports everything as Markdown files plus attachments in a zip, so the
 // household can always take its data elsewhere.
 import fs from 'node:fs'

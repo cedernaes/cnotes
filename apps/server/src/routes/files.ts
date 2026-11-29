@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
 import fs from 'node:fs'
 import { Type } from '@sinclair/typebox'
 import { Attachment, isPageId, MAX_UPLOAD_BYTES } from '@cnotes/shared'

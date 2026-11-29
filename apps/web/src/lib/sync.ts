@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
 // Owns the Yjs documents on this device: one WebSocket to the server shared
 // by all documents, and an IndexedDB copy of each document for offline use.
 import { HocuspocusProvider, HocuspocusProviderWebsocket } from '@hocuspocus/provider'

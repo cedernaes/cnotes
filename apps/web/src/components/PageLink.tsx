@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
 import type { PageMeta } from '@cnotes/shared'
 import { Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'

@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
 import { HocuspocusProvider, HocuspocusProviderWebsocket } from '@hocuspocus/provider'
 import { CONTENT_FIELD, listPages, pageDocName, pagesMap, WORKSPACE_DOC } from '@cnotes/shared'
 import { unzipSync } from 'fflate'

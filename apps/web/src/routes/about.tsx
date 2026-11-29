@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
 import { APP_NAME, DEFAULT_SOURCE_URL } from '@cnotes/shared'
 import { createFileRoute } from '@tanstack/react-router'
 

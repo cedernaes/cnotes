@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
 import { CONTENT_FIELD, countTasks, FILE_URL_PREFIX, type Attachment } from '@cnotes/shared'
 import type { Editor as TiptapEditor } from '@tiptap/core'
 import { EditorContent, useEditor, useEditorState } from '@tiptap/react'

@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
 import { DEFAULT_SOURCE_URL, type PublicUser, type SessionInfo } from '@cnotes/shared'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'

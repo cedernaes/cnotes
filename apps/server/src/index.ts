@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
 import { buildApp } from './app'
 import { loadConfig } from './config'
 

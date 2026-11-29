@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
 import { APP_NAME, type LoginResponse, type PublicUser, type SessionResponse } from '@cnotes/shared'
 import QRCode from 'qrcode'
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'

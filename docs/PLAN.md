@@ -283,7 +283,7 @@ server {
 
 ## 10. License: AGPL-3.0-or-later
 
-- `LICENSE` (AGPL-3.0) is in the repo; source files carry `SPDX-License-Identifier: AGPL-3.0-or-later`.
+- `LICENSE` (AGPL-3.0) is in the repo; the README and the `package.json` files state AGPL-3.0-or-later. Source files have no per-file license headers.
 - Planned dependencies (Yjs, Hocuspocus, TipTap open-source, React, TanStack, Fastify, SQLite, sharp) are MIT/BSD/Apache-2.0/public domain and compatible. Avoid TipTap Pro and other proprietary add-ons.
 - AGPL section 13: anyone running a modified cnotes for other users over a network must offer them the source. An "About" screen links to the repo (configurable for forks).
 - Contributions: DCO sign-off rather than a CLA.

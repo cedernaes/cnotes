@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
 // Reads page content (a Yjs XmlFragment written by TipTap through
 // y-prosemirror) without a browser: plain text for search, open task
 // counts, attachment references and Markdown export.

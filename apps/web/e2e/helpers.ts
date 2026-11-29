@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
 import { expect, type Browser, type Page } from '@playwright/test'
 import * as OTPAuth from 'otpauth'
 

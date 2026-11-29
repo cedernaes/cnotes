@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
 // Live sync of Yjs documents over WebSocket (/sync), using Hocuspocus.
 // Authentication happens on the HTTP upgrade, using the session cookie.
 import type { IncomingMessage } from 'node:http'

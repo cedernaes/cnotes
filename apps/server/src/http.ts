@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
 import type { FastifyReply, FastifyRequest } from 'fastify'
 import type { AuthenticatedSession, AuthService } from './auth'
 import type { Config } from './config'

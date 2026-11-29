@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { deviceNameFromUserAgent } from '../src/auth'
 import { cookieFrom, makeApp, SETUP_TOKEN, signUp, totpCode, type TestApp } from './helpers'

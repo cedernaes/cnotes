@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
 import { Value } from '@sinclair/typebox/value'
 import { describe, expect, it } from 'vitest'
 import { HealthResponse, Username } from './api'

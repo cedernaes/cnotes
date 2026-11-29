@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
 import { useEffect, useReducer, useState } from 'react'
 import { sync, type DocHandle } from './sync'
 

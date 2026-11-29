@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
 // Creates the two household accounts through the API (including 2FA
 // enrollment) and stores their signed-in browser state for the tests.
 import fs from 'node:fs'

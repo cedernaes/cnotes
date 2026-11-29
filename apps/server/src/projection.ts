@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
 // Keeps the SQL "projection" (pages table + search index) in step with the
 // Yjs documents, which remain the source of truth. Everything here can be
 // rebuilt from the documents table.

@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
 // Generates the service worker after `vite build`, once TanStack Start has
 // prerendered the SPA shell (_shell.html), so the shell is precached too.
 import { generateSW } from 'workbox-build'

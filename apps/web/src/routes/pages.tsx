@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
 import { buildTree, type TreeNode } from '@cnotes/shared'
 import { createFileRoute } from '@tanstack/react-router'
 import { useMemo, useState } from 'react'

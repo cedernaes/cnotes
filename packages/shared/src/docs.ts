@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
 // Shape of the Yjs documents shared by the web app and the server.
 import * as Y from 'yjs'
 
