@@ -1,4 +1,4 @@
-# cnotes behind an existing reverse proxy (see deploy/nginx.conf).
+# cnotes behind an existing reverse proxy (see docs/deployment.md).
 services:
   cnotes:
     # Built from this checkout. `docker compose up -d --build` rebuilds after a `git pull`.

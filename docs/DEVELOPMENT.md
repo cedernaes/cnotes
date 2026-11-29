@@ -42,7 +42,6 @@ WEB_ROOT=../web/dist/client pnpm start   # http://localhost:3000
 | `apps/web/src/components/Editor.tsx` | TipTap editor bound to the page's Yjs document |
 | `apps/server/src` | Fastify server: `/api` (auth, files, search, export), `/sync` (Hocuspocus), static web app |
 | `packages/shared` | Document model (page tree, pins), content helpers (text, tasks, Markdown), API schemas |
-| `deploy/` | Example Nginx config |
 
 ### How data flows
 
@@ -58,24 +57,4 @@ WEB_ROOT=../web/dist/client pnpm start   # http://localhost:3000
 
 ## Running in production
 
-```sh
-docker compose up -d --build   # builds the image from this checkout
-docker compose logs cnotes     # first start: shows the setup token
-```
-
-CI also publishes `ghcr.io/cedernaes/cnotes` from `main`. While the repository is private, pulling it
-needs `docker login ghcr.io` with a GitHub token that has `read:packages`.
-
-The server listens on port 3000 and stores everything in `./data`. Put it behind Nginx using
-`deploy/nginx.conf` (WebSocket upgrade on `/sync`, 50 MB uploads). Settings are environment
-variables, see `apps/server/.env.example`.
-
-### Backups
-
-- The database is backed up every day into `data/backups/` (14 kept by default).
-- Copy `data/backups/`, `data/files/` and `data/secret.key` off the server, for example with restic
-  or rclone. `secret.key` is needed to read the two-factor secrets; without it, people set up
-  two-factor again.
-- To restore: stop cnotes, copy a backup to `data/cnotes.sqlite` (remove `cnotes.sqlite-wal` and
-  `-shm`), restore `files/` and `secret.key`, start cnotes.
-- Settings → Export everything downloads all pages as Markdown with attachments.
+See [deployment.md](deployment.md): Docker, Nginx and backups.
