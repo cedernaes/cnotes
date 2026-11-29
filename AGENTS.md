@@ -2,6 +2,11 @@
 
 How to build, test and find your way around: [docs/development.md](docs/development.md).
 
+## Before committing
+
+Run `pnpm format` so Prettier formats your changes, then `pnpm lint` and `pnpm typecheck`.
+CI runs `pnpm format:check` and fails the pull request if any file isn't formatted.
+
 ## Commit messages
 
 Don't credit yourself or any other AI tool in commit messages. Leave out:
