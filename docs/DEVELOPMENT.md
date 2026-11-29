@@ -9,7 +9,8 @@ pnpm dev          # web app on http://localhost:5173, server on :3000 (Vite prox
 ```
 
 `pnpm dev` runs the server with `DEV_MODE=true`: no setup token and no two-factor, just a
-username and password. Never set `DEV_MODE` on a server others can reach.
+username and password. Never set `DEV_MODE` on a server others can reach. Data is stored in
+`apps/server/data/`; delete it to start over.
 
 Without it (production), the server prints a setup token in its log on first start. Open the
 app, enter the token and create the first account. Two-factor is set up at the first sign-in.
@@ -23,6 +24,13 @@ pnpm typecheck
 pnpm test           # unit and API tests (Vitest)
 pnpm build          # builds web app + service worker, then the server
 pnpm test:e2e       # Playwright tests against the production build (iPhone and Pixel sizes)
+```
+
+To run the production build locally (setup token and two-factor on):
+
+```sh
+pnpm build
+WEB_ROOT=../web/dist/client pnpm start   # http://localhost:3000
 ```
 
 ## Layout
