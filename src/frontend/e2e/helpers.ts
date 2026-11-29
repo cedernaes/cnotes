@@ -15,7 +15,7 @@ export function totp(secret: string, offsetSteps = 0): string {
 }
 
 export function unique(prefix: string): string {
-  return `${prefix} ${Math.random().toString(36).slice(2, 7)}`
+  return `${prefix} ${crypto.randomUUID().slice(0, 8)}`
 }
 
 export async function signedInPage(browser: Browser, who: keyof typeof STATE, project: string) {
