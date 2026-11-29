@@ -30,4 +30,4 @@ pnpm dev   # http://localhost:5173
 
 Dev mode skips the setup token and two-factor. Data is stored in `apps/server/data/`.
 
-Checks, builds and production: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
+Checks and builds: [docs/development.md](docs/development.md). Running it on a server: [docs/deployment.md](docs/deployment.md).

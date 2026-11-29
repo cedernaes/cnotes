@@ -1,6 +1,6 @@
 # Instructions for AI agents
 
-How to build, test and find your way around: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
+How to build, test and find your way around: [docs/development.md](docs/development.md).
 
 ## Commit messages
 
