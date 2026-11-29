@@ -1,11 +1,11 @@
-import fs from 'node:fs'
-import { Type } from '@sinclair/typebox'
-import { Attachment, isPageId, MAX_UPLOAD_BYTES } from '@cnotes/shared'
-import type { FastifyInstance } from 'fastify'
-import type { AuthService } from '../auth'
-import type { FileStore } from '../files'
-import { requireSession } from '../http'
-import type { Projection } from '../projection'
+import fs from "node:fs"
+import { Type } from "@sinclair/typebox"
+import { Attachment, isPageId, MAX_UPLOAD_BYTES } from "@cnotes/shared"
+import type { FastifyInstance } from "fastify"
+import type { AuthService } from "../auth"
+import type { FileStore } from "../files"
+import { requireSession } from "../http"
+import type { Projection } from "../projection"
 
 export async function fileRoutes(
   app: FastifyInstance,
@@ -14,7 +14,7 @@ export async function fileRoutes(
   const authed = requireSession(opts.auth)
 
   app.post<{ Querystring: { pageId: string } }>(
-    '/files',
+    "/files",
     {
       preHandler: authed,
       schema: {
@@ -23,11 +23,11 @@ export async function fileRoutes(
       },
     },
     async (req, reply) => {
-      if (!isPageId(req.query.pageId)) return reply.code(400).send({ error: 'Invalid page' })
+      if (!isPageId(req.query.pageId)) return reply.code(400).send({ error: "Invalid page" })
       const file = await req.file({ limits: { fileSize: MAX_UPLOAD_BYTES, files: 1 } })
-      if (!file) return reply.code(400).send({ error: 'No file' })
+      if (!file) return reply.code(400).send({ error: "No file" })
       const data = await file.toBuffer()
-      if (file.file.truncated) return reply.code(413).send({ error: 'File is too large' })
+      if (file.file.truncated) return reply.code(413).send({ error: "File is too large" })
       const attachment = await opts.files.save({
         pageId: req.query.pageId,
         filename: file.filename,
@@ -41,24 +41,24 @@ export async function fileRoutes(
   )
 
   app.get<{ Params: { id: string } }>(
-    '/files/:id',
+    "/files/:id",
     { preHandler: authed, schema: { params: Type.Object({ id: Type.String({ maxLength: 64 }) }) } },
     async (req, reply) => {
       const file = opts.files.get(req.params.id)
-      if (!file || !fs.existsSync(file.path)) return reply.code(404).send({ error: 'Not found' })
-      const disposition = file.isImage ? 'inline' : 'attachment'
+      if (!file || !fs.existsSync(file.path)) return reply.code(404).send({ error: "Not found" })
+      const disposition = file.isImage ? "inline" : "attachment"
       reply
-        .header('Content-Type', file.isImage ? file.mime : file.mime || 'application/octet-stream')
-        .header('Content-Length', file.size)
+        .header("Content-Type", file.isImage ? file.mime : file.mime || "application/octet-stream")
+        .header("Content-Length", file.size)
         .header(
-          'Content-Disposition',
-          `${disposition}; filename="${file.filename.replace(/[^\x20-\x7e]|"/g, '_')}"; filename*=UTF-8''${encodeURIComponent(file.filename)}`,
+          "Content-Disposition",
+          `${disposition}; filename="${file.filename.replace(/[^\x20-\x7e]|"/g, "_")}"; filename*=UTF-8''${encodeURIComponent(file.filename)}`,
         )
         // Attachments never change; let the service worker and browser keep them.
-        .header('Cache-Control', 'private, max-age=31536000, immutable')
+        .header("Cache-Control", "private, max-age=31536000, immutable")
         // Never let an uploaded file run scripts in our origin.
         .header(
-          'Content-Security-Policy',
+          "Content-Security-Policy",
           "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox",
         )
       return reply.send(fs.createReadStream(file.path))

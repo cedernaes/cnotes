@@ -1,7 +1,7 @@
-import fs from 'node:fs'
-import path from 'node:path'
-import type { FastifyBaseLogger } from 'fastify'
-import type { DB } from './db'
+import fs from "node:fs"
+import path from "node:path"
+import type { FastifyBaseLogger } from "fastify"
+import type { DB } from "./db"
 
 /**
  * Daily online backup of the SQLite database into DATA_DIR/backups.
@@ -19,7 +19,7 @@ export class BackupScheduler {
     private log: FastifyBaseLogger,
     private opts: { hour: number; keep: number },
   ) {
-    this.dir = path.join(dataDir, 'backups')
+    this.dir = path.join(dataDir, "backups")
   }
 
   start() {
@@ -40,17 +40,17 @@ export class BackupScheduler {
   async tick(now = new Date()) {
     if (this.running) return
     const file = this.fileFor(now)
-    const hasAny = fs.readdirSync(this.dir).some((f) => f.endsWith('.sqlite'))
+    const hasAny = fs.readdirSync(this.dir).some((f) => f.endsWith(".sqlite"))
     // Run at the configured hour, or right away if there is no backup at all.
     if (fs.existsSync(file) || (hasAny && now.getHours() < this.opts.hour)) return
     this.running = true
     try {
       await this.db.backup(`${file}.partial`)
       fs.renameSync(`${file}.partial`, file)
-      this.log.info({ file }, 'database backup written')
+      this.log.info({ file }, "database backup written")
       this.prune()
     } catch (err) {
-      this.log.error({ err }, 'database backup failed')
+      this.log.error({ err }, "database backup failed")
     } finally {
       this.running = false
     }

@@ -1,19 +1,19 @@
-import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from 'react'
+import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from "react"
 
 export function Button({
-  variant = 'primary',
-  className = '',
+  variant = "primary",
+  className = "",
   ...props
 }: ButtonHTMLAttributes<HTMLButtonElement> & {
-  variant?: 'primary' | 'secondary' | 'danger' | 'ghost'
+  variant?: "primary" | "secondary" | "danger" | "ghost"
 }) {
   const styles = {
     primary:
-      'bg-stone-900 text-white hover:bg-stone-700 dark:bg-stone-100 dark:text-stone-900 dark:hover:bg-white',
+      "bg-stone-900 text-white hover:bg-stone-700 dark:bg-stone-100 dark:text-stone-900 dark:hover:bg-white",
     secondary:
-      'border border-stone-300 bg-white hover:bg-stone-100 dark:border-stone-600 dark:bg-stone-800 dark:hover:bg-stone-700',
-    danger: 'bg-red-700 text-white hover:bg-red-600',
-    ghost: 'hover:bg-stone-200 dark:hover:bg-stone-800',
+      "border border-stone-300 bg-white hover:bg-stone-100 dark:border-stone-600 dark:bg-stone-800 dark:hover:bg-stone-700",
+    danger: "bg-red-700 text-white hover:bg-red-600",
+    ghost: "hover:bg-stone-200 dark:hover:bg-stone-800",
   }[variant]
   return (
     <button
@@ -52,7 +52,7 @@ export function ErrorText({ children }: { children: ReactNode }) {
   )
 }
 
-export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
+export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
   return (
     <div
       className={`rounded-xl border border-stone-200 bg-white p-4 dark:border-stone-700 dark:bg-stone-800 ${className}`}
@@ -77,15 +77,15 @@ export function formatBytes(n: number): string {
 }
 
 export function formatRelative(ts: number, now = Date.now()): string {
-  if (!ts) return ''
+  if (!ts) return ""
   const s = Math.round((now - ts) / 1000)
-  if (s < 60) return 'just now'
+  if (s < 60) return "just now"
   if (s < 3600) return `${Math.floor(s / 60)} min ago`
   if (s < 86400) return `${Math.floor(s / 3600)} h ago`
   if (s < 7 * 86400) return `${Math.floor(s / 86400)} d ago`
-  return new Date(ts).toLocaleDateString('en-GB', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
+  return new Date(ts).toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
   })
 }

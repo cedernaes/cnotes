@@ -1,5 +1,5 @@
 /// <reference types="vite/client" />
-import { APP_NAME } from '@cnotes/shared'
+import { APP_NAME } from "@cnotes/shared"
 import {
   ClientOnly,
   HeadContent,
@@ -7,33 +7,33 @@ import {
   Outlet,
   Scripts,
   createRootRoute,
-} from '@tanstack/react-router'
-import { useEffect, type ReactNode } from 'react'
-import { LoginScreen, SetupScreen } from '../components/AuthScreens'
-import { SyncIndicator } from '../components/SyncIndicator'
-import { UpdatePrompt } from '../components/UpdatePrompt'
-import { AuthProvider, useAuth } from '../lib/auth'
-import { sync } from '../lib/sync'
-import { usePinned } from '../lib/workspace'
-import { pageDocName } from '@cnotes/shared'
-import appCss from '../styles.css?url'
+} from "@tanstack/react-router"
+import { useEffect, type ReactNode } from "react"
+import { LoginScreen, SetupScreen } from "../components/AuthScreens"
+import { SyncIndicator } from "../components/SyncIndicator"
+import { UpdatePrompt } from "../components/UpdatePrompt"
+import { AuthProvider, useAuth } from "../lib/auth"
+import { sync } from "../lib/sync"
+import { usePinned } from "../lib/workspace"
+import { pageDocName } from "@cnotes/shared"
+import appCss from "../styles.css?url"
 
 export const Route = createRootRoute({
   head: () => ({
     meta: [
-      { charSet: 'utf-8' },
-      { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' },
-      { name: 'theme-color', content: '#1c1917' },
-      { name: 'apple-mobile-web-app-capable', content: 'yes' },
-      { name: 'apple-mobile-web-app-status-bar-style', content: 'default' },
-      { name: 'apple-mobile-web-app-title', content: APP_NAME },
+      { charSet: "utf-8" },
+      { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
+      { name: "theme-color", content: "#1c1917" },
+      { name: "apple-mobile-web-app-capable", content: "yes" },
+      { name: "apple-mobile-web-app-status-bar-style", content: "default" },
+      { name: "apple-mobile-web-app-title", content: APP_NAME },
       { title: APP_NAME },
     ],
     links: [
-      { rel: 'stylesheet', href: appCss },
-      { rel: 'manifest', href: '/manifest.webmanifest' },
-      { rel: 'icon', href: '/icon.svg', type: 'image/svg+xml' },
-      { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
+      { rel: "stylesheet", href: appCss },
+      { rel: "manifest", href: "/manifest.webmanifest" },
+      { rel: "icon", href: "/icon.svg", type: "image/svg+xml" },
+      { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
     ],
   }),
   shellComponent: RootDocument,
@@ -70,9 +70,9 @@ function RootLayout() {
 
 function AuthGate() {
   const { status } = useAuth()
-  if (status.kind === 'loading') return null
-  if (status.kind === 'setup') return <SetupScreen tokenRequired={status.tokenRequired} />
-  if (status.kind === 'signedOut') return <LoginScreen />
+  if (status.kind === "loading") return null
+  if (status.kind === "setup") return <SetupScreen tokenRequired={status.tokenRequired} />
+  if (status.kind === "signedOut") return <LoginScreen />
   return <AppLayout />
 }
 
@@ -93,8 +93,8 @@ function AppLayout() {
     const onBeforeUnload = (e: BeforeUnloadEvent) => {
       if (sync.hasUnsyncedChanges() && navigator.onLine) e.preventDefault()
     }
-    window.addEventListener('beforeunload', onBeforeUnload)
-    return () => window.removeEventListener('beforeunload', onBeforeUnload)
+    window.addEventListener("beforeunload", onBeforeUnload)
+    return () => window.removeEventListener("beforeunload", onBeforeUnload)
   }, [])
 
   return (
@@ -138,7 +138,7 @@ function NavItem({
   label,
   icon,
 }: {
-  to: '/' | '/pages' | '/search' | '/settings'
+  to: "/" | "/pages" | "/search" | "/settings"
   label: string
   icon: string
 }) {
@@ -147,8 +147,8 @@ function NavItem({
       <Link
         to={to}
         className="flex flex-col items-center gap-0.5 py-2 text-xs text-stone-500"
-        activeProps={{ className: 'text-stone-900 dark:text-white font-semibold' }}
-        activeOptions={{ exact: to === '/' }}
+        activeProps={{ className: "text-stone-900 dark:text-white font-semibold" }}
+        activeOptions={{ exact: to === "/" }}
       >
         <svg
           viewBox="0 0 24 24"

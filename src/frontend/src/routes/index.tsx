@@ -1,11 +1,11 @@
-import { createFileRoute } from '@tanstack/react-router'
-import { useMemo } from 'react'
-import { PageRow } from '../components/PageLink'
-import { Button, SectionTitle } from '../components/ui'
-import { useCreatePage } from '../lib/useCreatePage'
-import { usePages, usePinned, useWorkspaceReady } from '../lib/workspace'
+import { createFileRoute } from "@tanstack/react-router"
+import { useMemo } from "react"
+import { PageRow } from "../components/PageLink"
+import { Button, SectionTitle } from "../components/ui"
+import { useCreatePage } from "../lib/useCreatePage"
+import { usePages, usePinned, useWorkspaceReady } from "../lib/workspace"
 
-export const Route = createFileRoute('/')({
+export const Route = createFileRoute("/")({
   component: Home,
 })
 
@@ -38,7 +38,7 @@ function Home() {
           </div>
         ) : (
           <p className="text-sm text-stone-500">
-            {ready ? 'Pin a page (like your shopping list) to keep it here.' : 'Loading…'}
+            {ready ? "Pin a page (like your shopping list) to keep it here." : "Loading…"}
           </p>
         )}
       </section>

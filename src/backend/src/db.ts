@@ -1,5 +1,5 @@
-import path from 'node:path'
-import Database from 'better-sqlite3'
+import path from "node:path"
+import Database from "better-sqlite3"
 
 export type DB = Database.Database
 
@@ -79,19 +79,19 @@ const MIGRATIONS: string[] = [
   `,
 ]
 
-export function openDb(dataDir: string | ':memory:'): DB {
-  const file = dataDir === ':memory:' ? ':memory:' : path.join(dataDir, 'cnotes.sqlite')
+export function openDb(dataDir: string | ":memory:"): DB {
+  const file = dataDir === ":memory:" ? ":memory:" : path.join(dataDir, "cnotes.sqlite")
   const db = new Database(file)
-  db.pragma('journal_mode = WAL')
-  db.pragma('synchronous = NORMAL')
-  db.pragma('foreign_keys = ON')
-  db.pragma('busy_timeout = 5000')
+  db.pragma("journal_mode = WAL")
+  db.pragma("synchronous = NORMAL")
+  db.pragma("foreign_keys = ON")
+  db.pragma("busy_timeout = 5000")
   migrate(db)
   return db
 }
 
 export function migrate(db: DB): void {
-  const current = db.pragma('user_version', { simple: true }) as number
+  const current = db.pragma("user_version", { simple: true }) as number
   for (let v = current; v < MIGRATIONS.length; v++) {
     db.transaction(() => {
       db.exec(MIGRATIONS[v]!)

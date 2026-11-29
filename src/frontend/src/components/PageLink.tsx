@@ -1,9 +1,9 @@
-import type { PageMeta } from '@cnotes/shared'
-import { Link } from '@tanstack/react-router'
-import type { ReactNode } from 'react'
+import type { PageMeta } from "@cnotes/shared"
+import { Link } from "@tanstack/react-router"
+import type { ReactNode } from "react"
 
-export function pageTitle(p: Pick<PageMeta, 'title'>): string {
-  return p.title.trim() || 'Untitled'
+export function pageTitle(p: Pick<PageMeta, "title">): string {
+  return p.title.trim() || "Untitled"
 }
 
 export function OpenTasks({ count }: { count: number }) {
@@ -25,7 +25,7 @@ export function PageRow({ page, extra }: { page: PageMeta; extra?: ReactNode }) 
       params={{ pageId: page.id }}
       className="flex min-h-12 items-center gap-2 rounded-lg px-3 hover:bg-stone-100 dark:hover:bg-stone-800"
     >
-      <span className={page.title.trim() ? '' : 'text-stone-400'}>{pageTitle(page)}</span>
+      <span className={page.title.trim() ? "" : "text-stone-400"}>{pageTitle(page)}</span>
       {extra}
       <OpenTasks count={page.openTasks} />
     </Link>

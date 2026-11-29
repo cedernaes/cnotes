@@ -1,13 +1,13 @@
 // JSON shapes of the HTTP API, shared by server (validation) and web app.
-import { Type, type Static } from '@sinclair/typebox'
+import { Type, type Static } from "@sinclair/typebox"
 
 export const HealthResponse = Type.Object({
-  status: Type.Literal('ok'),
+  status: Type.Literal("ok"),
   version: Type.String(),
 })
 export type HealthResponse = Static<typeof HealthResponse>
 
-export const Username = Type.String({ minLength: 2, maxLength: 32, pattern: '^[a-zA-Z0-9._-]+$' })
+export const Username = Type.String({ minLength: 2, maxLength: 32, pattern: "^[a-zA-Z0-9._-]+$" })
 // No password rules: the household decides. The cap only protects the server.
 export const Password = Type.String({ minLength: 1, maxLength: 256 })
 export const DisplayName = Type.String({ minLength: 1, maxLength: 64 })
@@ -43,15 +43,15 @@ export const LoginRequest = Type.Object({
 export type LoginRequest = Static<typeof LoginRequest>
 
 export const LoginResponse = Type.Union([
-  Type.Object({ step: Type.Literal('totp'), challenge: Type.String() }),
+  Type.Object({ step: Type.Literal("totp"), challenge: Type.String() }),
   Type.Object({
-    step: Type.Literal('enroll'),
+    step: Type.Literal("enroll"),
     challenge: Type.String(),
     secret: Type.String(),
     otpauthUrl: Type.String(),
   }),
   // Dev mode: signed in right away, no two-factor.
-  Type.Object({ step: Type.Literal('done'), user: PublicUser }),
+  Type.Object({ step: Type.Literal("done"), user: PublicUser }),
 ])
 export type LoginResponse = Static<typeof LoginResponse>
 

@@ -1,7 +1,7 @@
 // Reads page content (a Yjs XmlFragment written by TipTap through
 // y-prosemirror) without a browser: plain text for search, open task
 // counts, attachment references and Markdown export.
-import * as Y from 'yjs'
+import * as Y from "yjs"
 
 type Node = Y.XmlElement | Y.XmlText | Y.XmlHook
 
@@ -15,15 +15,15 @@ function children(el: Y.XmlElement | Y.XmlFragment): Node[] {
 }
 
 function isTrue(v: unknown): boolean {
-  return v === true || v === 'true'
+  return v === true || v === "true"
 }
 
 function inlineText(el: Y.XmlElement | Y.XmlFragment): string {
-  let out = ''
+  let out = ""
   for (const c of children(el)) {
-    if (c instanceof Y.XmlText) out += c.toString().replace(/<[^>]*>/g, '')
+    if (c instanceof Y.XmlText) out += c.toString().replace(/<[^>]*>/g, "")
     else if (c instanceof Y.XmlElement) {
-      if (c.nodeName === 'hardBreak') out += '\n'
+      if (c.nodeName === "hardBreak") out += "\n"
       else out += inlineText(c)
     }
   }
@@ -38,12 +38,12 @@ export function contentToText(fragment: Y.XmlFragment): string {
       if (c instanceof Y.XmlText) {
         lines.push(textOf(c))
       } else if (c instanceof Y.XmlElement) {
-        if (c.nodeName === 'paragraph' || c.nodeName === 'heading' || c.nodeName === 'codeBlock') {
+        if (c.nodeName === "paragraph" || c.nodeName === "heading" || c.nodeName === "codeBlock") {
           lines.push(inlineText(c))
-        } else if (c.nodeName === 'fileAttachment') {
-          lines.push(String(c.getAttribute('filename') ?? ''))
-        } else if (c.nodeName === 'image') {
-          const alt = c.getAttribute('alt')
+        } else if (c.nodeName === "fileAttachment") {
+          lines.push(String(c.getAttribute("filename") ?? ""))
+        } else if (c.nodeName === "image") {
+          const alt = c.getAttribute("alt")
           if (alt) lines.push(String(alt))
         } else {
           walk(c)
@@ -55,13 +55,13 @@ export function contentToText(fragment: Y.XmlFragment): string {
   return lines
     .map((l) => l.trim())
     .filter(Boolean)
-    .join('\n')
+    .join("\n")
 }
 
 function textOf(t: Y.XmlText): string {
   return (t.toDelta() as DeltaOp[])
-    .map((op) => (typeof op.insert === 'string' ? op.insert : ''))
-    .join('')
+    .map((op) => (typeof op.insert === "string" ? op.insert : ""))
+    .join("")
 }
 
 export function countTasks(fragment: Y.XmlFragment): { open: number; done: number } {
@@ -71,8 +71,8 @@ export function countTasks(fragment: Y.XmlFragment): { open: number; done: numbe
     for (const c of children(el)) {
       if (c instanceof Y.XmlElement) {
         // Empty items (the blank line after the last one) don't count.
-        if (c.nodeName === 'taskItem' && contentToText(c as unknown as Y.XmlFragment).trim()) {
-          if (isTrue(c.getAttribute('checked'))) done++
+        if (c.nodeName === "taskItem" && contentToText(c as unknown as Y.XmlFragment).trim()) {
+          if (isTrue(c.getAttribute("checked"))) done++
           else open++
         }
         walk(c)
@@ -99,16 +99,16 @@ export function attachmentIds(fragment: Y.XmlFragment): string[] {
   return [...ids]
 }
 
-export const FILE_URL_PREFIX = '/api/files/'
+export const FILE_URL_PREFIX = "/api/files/"
 
 function attachmentIdOf(el: Y.XmlElement): string | null {
-  if (el.nodeName === 'fileAttachment') {
-    const id = el.getAttribute('id')
-    return typeof id === 'string' ? id : null
+  if (el.nodeName === "fileAttachment") {
+    const id = el.getAttribute("id")
+    return typeof id === "string" ? id : null
   }
-  if (el.nodeName === 'image') {
-    const src = el.getAttribute('src')
-    if (typeof src === 'string' && src.startsWith(FILE_URL_PREFIX)) {
+  if (el.nodeName === "image") {
+    const src = el.getAttribute("src")
+    if (typeof src === "string" && src.startsWith(FILE_URL_PREFIX)) {
       return src.slice(FILE_URL_PREFIX.length).split(/[/?#]/)[0] || null
     }
   }
@@ -120,39 +120,39 @@ export interface MarkdownOptions {
   attachmentLink?: (id: string) => string | null
 }
 
-const MARK_ORDER = ['code', 'bold', 'italic', 'strike', 'underline', 'link'] as const
+const MARK_ORDER = ["code", "bold", "italic", "strike", "underline", "link"] as const
 
 function markName(key: string): string {
   // y-prosemirror suffixes overlapping marks of the same type ("link--x1y2").
-  return key.split('--')[0] ?? key
+  return key.split("--")[0] ?? key
 }
 
 function escapeText(s: string): string {
-  return s.replace(/([\\`*_[\]<>#|~])/g, '\\$1')
+  return s.replace(/([\\`*_[\]<>#|~])/g, "\\$1")
 }
 
 function inlineMarkdown(el: Y.XmlElement | Y.XmlFragment, opts: MarkdownOptions): string {
-  let out = ''
+  let out = ""
   for (const c of children(el)) {
     if (c instanceof Y.XmlText) {
       for (const op of c.toDelta() as DeltaOp[]) {
-        if (typeof op.insert !== 'string') continue
+        if (typeof op.insert !== "string") continue
         const marks = new Map<string, unknown>()
         for (const [k, v] of Object.entries(op.attributes ?? {})) marks.set(markName(k), v)
-        let text = marks.has('code') ? op.insert : escapeText(op.insert)
+        let text = marks.has("code") ? op.insert : escapeText(op.insert)
         // Keep whitespace outside the markers so "**a **b" stays valid.
-        const lead = text.match(/^\s*/)?.[0] ?? ''
-        const trail = text.match(/\s*$/)?.[0] ?? ''
+        const lead = text.match(/^\s*/)?.[0] ?? ""
+        const trail = text.match(/\s*$/)?.[0] ?? ""
         text = text.slice(lead.length, text.length - trail.length)
         if (text) {
           for (const m of MARK_ORDER) {
             if (!marks.has(m)) continue
-            if (m === 'code') text = '`' + text + '`'
-            else if (m === 'bold') text = `**${text}**`
-            else if (m === 'italic') text = `*${text}*`
-            else if (m === 'strike') text = `~~${text}~~`
-            else if (m === 'link') {
-              const href = (marks.get('link') as { href?: string } | undefined)?.href
+            if (m === "code") text = "`" + text + "`"
+            else if (m === "bold") text = `**${text}**`
+            else if (m === "italic") text = `*${text}*`
+            else if (m === "strike") text = `~~${text}~~`
+            else if (m === "link") {
+              const href = (marks.get("link") as { href?: string } | undefined)?.href
               if (href) text = `[${text}](${href})`
             }
           }
@@ -160,8 +160,8 @@ function inlineMarkdown(el: Y.XmlElement | Y.XmlFragment, opts: MarkdownOptions)
         out += lead + text + trail
       }
     } else if (c instanceof Y.XmlElement) {
-      if (c.nodeName === 'hardBreak') out += '  \n'
-      else if (c.nodeName === 'image') out += imageMarkdown(c, opts)
+      if (c.nodeName === "hardBreak") out += "  \n"
+      else if (c.nodeName === "image") out += imageMarkdown(c, opts)
       else out += inlineMarkdown(c, opts)
     }
   }
@@ -169,8 +169,8 @@ function inlineMarkdown(el: Y.XmlElement | Y.XmlFragment, opts: MarkdownOptions)
 }
 
 function imageMarkdown(el: Y.XmlElement, opts: MarkdownOptions): string {
-  const src = String(el.getAttribute('src') ?? '')
-  const alt = String(el.getAttribute('alt') ?? '')
+  const src = String(el.getAttribute("src") ?? "")
+  const alt = String(el.getAttribute("alt") ?? "")
   const id = attachmentIdOf(el)
   const link = id ? (opts.attachmentLink?.(id) ?? src) : src
   return `![${escapeText(alt)}](${encodeURI(link)})`
@@ -178,9 +178,9 @@ function imageMarkdown(el: Y.XmlElement, opts: MarkdownOptions): string {
 
 function indent(text: string, prefix: string): string {
   return text
-    .split('\n')
+    .split("\n")
     .map((l, i) => (i === 0 ? l : l ? prefix + l : l))
-    .join('\n')
+    .join("\n")
 }
 
 function blocksMarkdown(el: Y.XmlElement | Y.XmlFragment, opts: MarkdownOptions): string[] {
@@ -192,57 +192,57 @@ function blocksMarkdown(el: Y.XmlElement | Y.XmlFragment, opts: MarkdownOptions)
     }
     if (!(c instanceof Y.XmlElement)) continue
     switch (c.nodeName) {
-      case 'paragraph':
+      case "paragraph":
         out.push(inlineMarkdown(c, opts))
         break
-      case 'heading': {
-        const level = Math.min(6, Math.max(1, Number(c.getAttribute('level') ?? 1)))
-        out.push(`${'#'.repeat(level)} ${inlineMarkdown(c, opts)}`)
+      case "heading": {
+        const level = Math.min(6, Math.max(1, Number(c.getAttribute("level") ?? 1)))
+        out.push(`${"#".repeat(level)} ${inlineMarkdown(c, opts)}`)
         break
       }
-      case 'blockquote':
+      case "blockquote":
         out.push(
           blocksMarkdown(c, opts)
-            .join('\n\n')
-            .split('\n')
-            .map((l) => (l ? `> ${l}` : '>'))
-            .join('\n'),
+            .join("\n\n")
+            .split("\n")
+            .map((l) => (l ? `> ${l}` : ">"))
+            .join("\n"),
         )
         break
-      case 'codeBlock': {
-        const lang = c.getAttribute('language')
-        out.push('```' + (typeof lang === 'string' ? lang : '') + '\n' + inlineText(c) + '\n```')
+      case "codeBlock": {
+        const lang = c.getAttribute("language")
+        out.push("```" + (typeof lang === "string" ? lang : "") + "\n" + inlineText(c) + "\n```")
         break
       }
-      case 'horizontalRule':
-        out.push('---')
+      case "horizontalRule":
+        out.push("---")
         break
-      case 'image':
+      case "image":
         out.push(imageMarkdown(c, opts))
         break
-      case 'fileAttachment': {
+      case "fileAttachment": {
         const id = attachmentIdOf(c)
-        const name = String(c.getAttribute('filename') ?? 'file')
-        const link = (id && opts.attachmentLink?.(id)) ?? `${FILE_URL_PREFIX}${id ?? ''}`
+        const name = String(c.getAttribute("filename") ?? "file")
+        const link = (id && opts.attachmentLink?.(id)) ?? `${FILE_URL_PREFIX}${id ?? ""}`
         out.push(`[${escapeText(name)}](${encodeURI(link)})`)
         break
       }
-      case 'bulletList':
-      case 'orderedList':
-      case 'taskList': {
-        const start = Number(c.getAttribute('start') ?? 1) || 1
+      case "bulletList":
+      case "orderedList":
+      case "taskList": {
+        const start = Number(c.getAttribute("start") ?? 1) || 1
         const items: string[] = []
         children(c).forEach((item, i) => {
           if (!(item instanceof Y.XmlElement)) return
-          let marker = '- '
-          if (c.nodeName === 'orderedList') marker = `${start + i}. `
-          if (item.nodeName === 'taskItem') {
-            marker = isTrue(item.getAttribute('checked')) ? '- [x] ' : '- [ ] '
+          let marker = "- "
+          if (c.nodeName === "orderedList") marker = `${start + i}. `
+          if (item.nodeName === "taskItem") {
+            marker = isTrue(item.getAttribute("checked")) ? "- [x] " : "- [ ] "
           }
-          const body = blocksMarkdown(item, opts).join('\n\n')
-          items.push(marker + indent(body, ' '.repeat(marker.length)))
+          const body = blocksMarkdown(item, opts).join("\n\n")
+          items.push(marker + indent(body, " ".repeat(marker.length)))
         })
-        out.push(items.join('\n'))
+        out.push(items.join("\n"))
         break
       }
       default:
@@ -253,6 +253,6 @@ function blocksMarkdown(el: Y.XmlElement | Y.XmlFragment, opts: MarkdownOptions)
 }
 
 export function contentToMarkdown(fragment: Y.XmlFragment, opts: MarkdownOptions = {}): string {
-  const md = blocksMarkdown(fragment, opts).join('\n\n').trim()
-  return md ? md + '\n' : ''
+  const md = blocksMarkdown(fragment, opts).join("\n\n").trim()
+  return md ? md + "\n" : ""
 }

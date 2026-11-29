@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
-import type { Workbox } from 'workbox-window'
+import { useEffect, useRef, useState } from "react"
+import type { Workbox } from "workbox-window"
 
 /** Registers the service worker and offers a reload when a new version is ready. */
 export function UpdatePrompt() {
@@ -7,14 +7,14 @@ export function UpdatePrompt() {
   const [waiting, setWaiting] = useState(false)
 
   useEffect(() => {
-    if (import.meta.env.DEV || !('serviceWorker' in navigator)) return
+    if (import.meta.env.DEV || !("serviceWorker" in navigator)) return
     let cancelled = false
-    void import('workbox-window').then(({ Workbox }) => {
+    void import("workbox-window").then(({ Workbox }) => {
       if (cancelled) return
-      const wb = new Workbox('/sw.js')
-      wb.addEventListener('waiting', () => setWaiting(true))
+      const wb = new Workbox("/sw.js")
+      wb.addEventListener("waiting", () => setWaiting(true))
       // Reload only when an update takes over, not on the very first install.
-      wb.addEventListener('controlling', (event) => {
+      wb.addEventListener("controlling", (event) => {
         if (event.isUpdate) window.location.reload()
       })
       wbRef.current = wb

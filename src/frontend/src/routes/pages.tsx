@@ -1,12 +1,12 @@
-import { buildTree, type TreeNode } from '@cnotes/shared'
-import { createFileRoute } from '@tanstack/react-router'
-import { useMemo, useState } from 'react'
-import { PageRow } from '../components/PageLink'
-import { Button, SectionTitle } from '../components/ui'
-import { useCreatePage } from '../lib/useCreatePage'
-import { usePages } from '../lib/workspace'
+import { buildTree, type TreeNode } from "@cnotes/shared"
+import { createFileRoute } from "@tanstack/react-router"
+import { useMemo, useState } from "react"
+import { PageRow } from "../components/PageLink"
+import { Button, SectionTitle } from "../components/ui"
+import { useCreatePage } from "../lib/useCreatePage"
+import { usePages } from "../lib/workspace"
 
-export const Route = createFileRoute('/pages')({
+export const Route = createFileRoute("/pages")({
   component: Pages,
 })
 
@@ -17,7 +17,7 @@ function Tree({ nodes, depth = 0 }: { nodes: TreeNode[]; depth?: number }) {
         <li
           key={n.page.id}
           style={{ paddingLeft: depth ? 16 : 0 }}
-          className={depth ? 'border-l border-stone-200 dark:border-stone-700' : ''}
+          className={depth ? "border-l border-stone-200 dark:border-stone-700" : ""}
         >
           <PageRow page={n.page} />
           {n.children.length > 0 && <Tree nodes={n.children} depth={depth + 1} />}
@@ -56,7 +56,7 @@ function Pages() {
             className="mb-2 text-sm text-stone-500 underline"
             onClick={() => setShowArchived((v) => !v)}
           >
-            {showArchived ? 'Hide' : 'Show'} archived ({archived.length})
+            {showArchived ? "Hide" : "Show"} archived ({archived.length})
           </button>
           {showArchived && (
             <div className="-mx-3 opacity-70">

@@ -1,5 +1,5 @@
-import { useEffect, useReducer, useState } from 'react'
-import { sync, type DocHandle } from './sync'
+import { useEffect, useReducer, useState } from "react"
+import { sync, type DocHandle } from "./sync"
 
 /** Opens a document for as long as the component is mounted. */
 export function useDoc(name: string): DocHandle | null {
@@ -19,9 +19,9 @@ export function useProviderSynced(handle: DocHandle | null): boolean {
   const [, rerender] = useReducer((n: number) => n + 1, 0)
   useEffect(() => {
     if (!handle) return
-    handle.provider.on('synced', rerender)
+    handle.provider.on("synced", rerender)
     return () => {
-      handle.provider.off('synced', rerender)
+      handle.provider.off("synced", rerender)
     }
   }, [handle])
   return handle?.provider.isSynced ?? false

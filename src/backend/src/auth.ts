@@ -1,9 +1,9 @@
-import crypto from 'node:crypto'
-import { hash as argonHash, verify as argonVerify } from '@node-rs/argon2'
-import type { PublicUser, SessionInfo } from '@cnotes/shared'
-import * as OTPAuth from 'otpauth'
-import type { DB } from './db'
-import { decrypt, encrypt, randomId, sha256 } from './secrets'
+import crypto from "node:crypto"
+import { hash as argonHash, verify as argonVerify } from "@node-rs/argon2"
+import type { PublicUser, SessionInfo } from "@cnotes/shared"
+import * as OTPAuth from "otpauth"
+import type { DB } from "./db"
+import { decrypt, encrypt, randomId, sha256 } from "./secrets"
 
 export const SESSION_TTL_MS = 90 * 24 * 60 * 60 * 1000
 const SESSION_TOUCH_MS = 60 * 60 * 1000
@@ -74,17 +74,17 @@ export class AuthService {
   }
 
   userCount(): number {
-    return (this.db.prepare('SELECT COUNT(*) AS n FROM users').get() as { n: number }).n
+    return (this.db.prepare("SELECT COUNT(*) AS n FROM users").get() as { n: number }).n
   }
 
   listUsers(): PublicUser[] {
-    return (this.db.prepare('SELECT * FROM users ORDER BY created_at').all() as UserRow[]).map(
+    return (this.db.prepare("SELECT * FROM users ORDER BY created_at").all() as UserRow[]).map(
       toPublic,
     )
   }
 
   getUser(id: string): PublicUser | null {
-    const row = this.db.prepare('SELECT * FROM users WHERE id = ?').get(id) as UserRow | undefined
+    const row = this.db.prepare("SELECT * FROM users WHERE id = ?").get(id) as UserRow | undefined
     return row ? toPublic(row) : null
   }
 
@@ -93,8 +93,8 @@ export class AuthService {
     displayName: string | undefined,
     password: string,
   ): Promise<PublicUser> {
-    const exists = this.db.prepare('SELECT 1 FROM users WHERE username = ?').get(username)
-    if (exists) throw new AuthError('That username is taken', 409)
+    const exists = this.db.prepare("SELECT 1 FROM users WHERE username = ?").get(username)
+    if (exists) throw new AuthError("That username is taken", 409)
     const user: UserRow = {
       id: randomId(),
       username,
@@ -114,24 +114,24 @@ export class AuthService {
   }
 
   async changePassword(userId: string, current: string, next: string): Promise<void> {
-    const row = this.db.prepare('SELECT * FROM users WHERE id = ?').get(userId) as
+    const row = this.db.prepare("SELECT * FROM users WHERE id = ?").get(userId) as
       UserRow | undefined
     if (!row || !(await argonVerify(row.password_hash, current))) {
-      throw new AuthError('Current password is wrong', 403)
+      throw new AuthError("Current password is wrong", 403)
     }
     this.db
-      .prepare('UPDATE users SET password_hash = ? WHERE id = ?')
+      .prepare("UPDATE users SET password_hash = ? WHERE id = ?")
       .run(await argonHash(next, ARGON_OPTS), userId)
   }
 
   /** Checks a password only (dev mode, where there is no second step). */
   async verifyPassword(username: string, password: string): Promise<PublicUser> {
-    const row = this.db.prepare('SELECT * FROM users WHERE username = ?').get(username) as
+    const row = this.db.prepare("SELECT * FROM users WHERE username = ?").get(username) as
       UserRow | undefined
     const ok = row
       ? await argonVerify(row.password_hash, password)
       : (await argonVerify(await this.dummyHash, password), false)
-    if (!row || !ok) throw new AuthError('Wrong username or password', 401)
+    if (!row || !ok) throw new AuthError("Wrong username or password", 401)
     return toPublic(row)
   }
 
@@ -140,15 +140,15 @@ export class AuthService {
     username: string,
     password: string,
   ): Promise<
-    | { step: 'totp'; challenge: string }
-    | { step: 'enroll'; challenge: string; secret: string; otpauthUrl: string }
+    | { step: "totp"; challenge: string }
+    | { step: "enroll"; challenge: string; secret: string; otpauthUrl: string }
   > {
-    const row = this.db.prepare('SELECT * FROM users WHERE username = ?').get(username) as
+    const row = this.db.prepare("SELECT * FROM users WHERE username = ?").get(username) as
       UserRow | undefined
     const ok = row
       ? await argonVerify(row.password_hash, password)
       : (await argonVerify(await this.dummyHash, password), false)
-    if (!row || !ok) throw new AuthError('Wrong username or password', 401)
+    if (!row || !ok) throw new AuthError("Wrong username or password", 401)
 
     this.pruneChallenges()
     const challenge = randomId(24)
@@ -158,7 +158,7 @@ export class AuthService {
         expiresAt: this.now() + CHALLENGE_TTL_MS,
         attempts: 0,
       })
-      return { step: 'totp', challenge }
+      return { step: "totp", challenge }
     }
     const secret = new OTPAuth.Secret({ size: 20 }).base32
     this.challenges.set(challenge, {
@@ -168,7 +168,7 @@ export class AuthService {
       pendingSecret: secret,
     })
     return {
-      step: 'enroll',
+      step: "enroll",
       challenge,
       secret,
       otpauthUrl: this.totp(row.username, secret).toString(),
@@ -181,19 +181,19 @@ export class AuthService {
     code: string,
   ): { userId: string; recoveryCodes: string[] } {
     const challenge = this.useChallenge(challengeId)
-    if (!challenge.pendingSecret) throw new AuthError('Two-factor is already set up', 400)
-    const row = this.db.prepare('SELECT * FROM users WHERE id = ?').get(challenge.userId) as UserRow
+    if (!challenge.pendingSecret) throw new AuthError("Two-factor is already set up", 400)
+    const row = this.db.prepare("SELECT * FROM users WHERE id = ?").get(challenge.userId) as UserRow
     const step = this.matchTotp(row.username, challenge.pendingSecret, code, 0)
-    if (step === null) throw new AuthError('That code is not valid', 401)
+    if (step === null) throw new AuthError("That code is not valid", 401)
 
     const recoveryCodes = Array.from({ length: RECOVERY_CODE_COUNT }, () => newRecoveryCode())
     this.db.transaction(() => {
       this.db
-        .prepare('UPDATE users SET totp_secret_enc = ?, totp_last_step = ? WHERE id = ?')
+        .prepare("UPDATE users SET totp_secret_enc = ?, totp_last_step = ? WHERE id = ?")
         .run(encrypt(this.secretKey, challenge.pendingSecret!), step, row.id)
-      this.db.prepare('DELETE FROM recovery_codes WHERE user_id = ?').run(row.id)
+      this.db.prepare("DELETE FROM recovery_codes WHERE user_id = ?").run(row.id)
       const insert = this.db.prepare(
-        'INSERT INTO recovery_codes (user_id, code_hash) VALUES (?, ?)',
+        "INSERT INTO recovery_codes (user_id, code_hash) VALUES (?, ?)",
       )
       for (const c of recoveryCodes) insert.run(row.id, sha256(normalizeRecovery(c)))
     })()
@@ -204,38 +204,38 @@ export class AuthService {
   /** Step 2: a code from the authenticator app, or a one-time recovery code. */
   verifyCode(challengeId: string, code: string): { userId: string } {
     const challenge = this.useChallenge(challengeId)
-    if (challenge.pendingSecret) throw new AuthError('Two-factor is not set up yet', 400)
-    const row = this.db.prepare('SELECT * FROM users WHERE id = ?').get(challenge.userId) as UserRow
+    if (challenge.pendingSecret) throw new AuthError("Two-factor is not set up yet", 400)
+    const row = this.db.prepare("SELECT * FROM users WHERE id = ?").get(challenge.userId) as UserRow
     const secret = decrypt(this.secretKey, row.totp_secret_enc!)
 
     const step = this.matchTotp(row.username, secret, code, row.totp_last_step)
     if (step !== null) {
-      this.db.prepare('UPDATE users SET totp_last_step = ? WHERE id = ?').run(step, row.id)
+      this.db.prepare("UPDATE users SET totp_last_step = ? WHERE id = ?").run(step, row.id)
       this.challenges.delete(challengeId)
       return { userId: row.id }
     }
     const used = this.db
       .prepare(
-        'UPDATE recovery_codes SET used_at = ? WHERE user_id = ? AND code_hash = ? AND used_at IS NULL',
+        "UPDATE recovery_codes SET used_at = ? WHERE user_id = ? AND code_hash = ? AND used_at IS NULL",
       )
       .run(this.now(), row.id, sha256(normalizeRecovery(code)))
     if (used.changes === 1) {
       this.challenges.delete(challengeId)
       return { userId: row.id }
     }
-    throw new AuthError('That code is not valid', 401)
+    throw new AuthError("That code is not valid", 401)
   }
 
   remainingRecoveryCodes(userId: string): number {
     return (
       this.db
-        .prepare('SELECT COUNT(*) AS n FROM recovery_codes WHERE user_id = ? AND used_at IS NULL')
+        .prepare("SELECT COUNT(*) AS n FROM recovery_codes WHERE user_id = ? AND used_at IS NULL")
         .get(userId) as { n: number }
     ).n
   }
 
   createSession(userId: string, deviceName: string): { token: string; sessionId: string } {
-    const token = crypto.randomBytes(32).toString('base64url')
+    const token = crypto.randomBytes(32).toString("base64url")
     const sessionId = randomId()
     const now = this.now()
     this.db
@@ -267,12 +267,12 @@ export class AuthService {
     const now = this.now()
     if (!row) return null
     if (row.expires_at <= now) {
-      this.db.prepare('DELETE FROM sessions WHERE id = ?').run(row.id)
+      this.db.prepare("DELETE FROM sessions WHERE id = ?").run(row.id)
       return null
     }
     if (now - row.last_seen_at > SESSION_TOUCH_MS) {
       this.db
-        .prepare('UPDATE sessions SET last_seen_at = ?, expires_at = ? WHERE id = ?')
+        .prepare("UPDATE sessions SET last_seen_at = ?, expires_at = ? WHERE id = ?")
         .run(now, now + SESSION_TTL_MS, row.id)
     }
     return {
@@ -284,7 +284,7 @@ export class AuthService {
   listSessions(userId: string, currentSessionId: string): SessionInfo[] {
     const rows = this.db
       .prepare(
-        'SELECT * FROM sessions WHERE user_id = ? AND expires_at > ? ORDER BY last_seen_at DESC',
+        "SELECT * FROM sessions WHERE user_id = ? AND expires_at > ? ORDER BY last_seen_at DESC",
       )
       .all(userId, this.now()) as SessionRow[]
     return rows.map((r) => ({
@@ -298,16 +298,16 @@ export class AuthService {
 
   revokeSession(userId: string, sessionId: string): boolean {
     return (
-      this.db.prepare('DELETE FROM sessions WHERE id = ? AND user_id = ?').run(sessionId, userId)
+      this.db.prepare("DELETE FROM sessions WHERE id = ? AND user_id = ?").run(sessionId, userId)
         .changes > 0
     )
   }
 
   private totp(username: string, secret: string): OTPAuth.TOTP {
     return new OTPAuth.TOTP({
-      issuer: 'cnotes',
+      issuer: "cnotes",
       label: username,
-      algorithm: 'SHA1',
+      algorithm: "SHA1",
       digits: 6,
       period: TOTP_PERIOD,
       secret: OTPAuth.Secret.fromBase32(secret),
@@ -321,7 +321,7 @@ export class AuthService {
     code: string,
     lastStep: number,
   ): number | null {
-    const token = code.replace(/\s/g, '')
+    const token = code.replace(/\s/g, "")
     if (!/^\d{6}$/.test(token)) return null
     const now = this.now()
     const delta = this.totp(username, secret).validate({ token, timestamp: now, window: 1 })
@@ -334,12 +334,12 @@ export class AuthService {
     const c = this.challenges.get(id)
     if (!c || c.expiresAt <= this.now()) {
       this.challenges.delete(id)
-      throw new AuthError('Sign-in expired, please start again', 401)
+      throw new AuthError("Sign-in expired, please start again", 401)
     }
     c.attempts++
     if (c.attempts > CHALLENGE_MAX_ATTEMPTS) {
       this.challenges.delete(id)
-      throw new AuthError('Too many attempts, please start again', 429)
+      throw new AuthError("Too many attempts, please start again", 429)
     }
     return c
   }
@@ -350,42 +350,42 @@ export class AuthService {
   }
 }
 
-const RECOVERY_ALPHABET = 'abcdefghjkmnpqrstuvwxyz23456789'
+const RECOVERY_ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789"
 
 function newRecoveryCode(): string {
   const bytes = crypto.randomBytes(10)
   const chars = [...bytes].map((b) => RECOVERY_ALPHABET[b % RECOVERY_ALPHABET.length])
-  return `${chars.slice(0, 5).join('')}-${chars.slice(5).join('')}`
+  return `${chars.slice(0, 5).join("")}-${chars.slice(5).join("")}`
 }
 
 function normalizeRecovery(code: string): string {
-  return code.toLowerCase().replace(/[^a-z0-9]/g, '')
+  return code.toLowerCase().replace(/[^a-z0-9]/g, "")
 }
 
 /** A readable device name from the User-Agent, e.g. "iPhone · Safari". */
 export function deviceNameFromUserAgent(ua: string | undefined): string {
-  if (!ua) return 'Unknown device'
+  if (!ua) return "Unknown device"
   const os = /iPhone/.test(ua)
-    ? 'iPhone'
+    ? "iPhone"
     : /iPad/.test(ua)
-      ? 'iPad'
+      ? "iPad"
       : /Android/.test(ua)
-        ? 'Android'
+        ? "Android"
         : /Mac OS X/.test(ua)
-          ? 'Mac'
+          ? "Mac"
           : /Windows/.test(ua)
-            ? 'Windows'
+            ? "Windows"
             : /Linux/.test(ua)
-              ? 'Linux'
-              : 'Unknown'
+              ? "Linux"
+              : "Unknown"
   const browser = /Edg\//.test(ua)
-    ? 'Edge'
+    ? "Edge"
     : /Firefox\//.test(ua)
-      ? 'Firefox'
+      ? "Firefox"
       : /CriOS|Chrome\//.test(ua)
-        ? 'Chrome'
+        ? "Chrome"
         : /Safari\//.test(ua)
-          ? 'Safari'
-          : 'Browser'
+          ? "Safari"
+          : "Browser"
   return `${os} · ${browser}`
 }

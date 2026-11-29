@@ -1,4 +1,4 @@
-@import 'tailwindcss';
+@import "tailwindcss";
 
 html,
 body {
@@ -28,7 +28,7 @@ body {
 .cnotes-editor h3 {
   @apply mt-4 text-lg font-semibold;
 }
-.cnotes-editor ul:not([data-type='taskList']) {
+.cnotes-editor ul:not([data-type="taskList"]) {
   @apply list-disc pl-6;
 }
 .cnotes-editor ol {
@@ -61,25 +61,25 @@ body {
 .cnotes-editor .file-chip {
   @apply inline-flex min-h-11 items-center rounded-lg border border-stone-300 bg-white px-3 text-sm text-stone-800 no-underline dark:border-stone-600 dark:bg-stone-800 dark:text-stone-100;
 }
-.cnotes-editor ul[data-type='taskList'] {
+.cnotes-editor ul[data-type="taskList"] {
   @apply list-none pl-0;
 }
-.cnotes-editor ul[data-type='taskList'] li {
+.cnotes-editor ul[data-type="taskList"] li {
   @apply flex items-start gap-2;
 }
-.cnotes-editor ul[data-type='taskList'] li > label {
+.cnotes-editor ul[data-type="taskList"] li > label {
   @apply mt-0.5 flex shrink-0 select-none items-center;
 }
-.cnotes-editor ul[data-type='taskList'] li > label input {
+.cnotes-editor ul[data-type="taskList"] li > label input {
   @apply h-5 w-5 accent-stone-800 dark:accent-stone-200;
 }
-.cnotes-editor ul[data-type='taskList'] li > div {
+.cnotes-editor ul[data-type="taskList"] li > div {
   @apply min-w-0 flex-1;
 }
-.cnotes-editor ul[data-type='taskList'] li[data-checked='true'] > div {
+.cnotes-editor ul[data-type="taskList"] li[data-checked="true"] > div {
   @apply text-stone-400 line-through;
 }
-.cnotes-editor ul[data-type='taskList'] ul[data-type='taskList'] {
+.cnotes-editor ul[data-type="taskList"] ul[data-type="taskList"] {
   @apply mt-1;
 }
 .cnotes-editor p.is-editor-empty:first-child::before {

@@ -1,12 +1,12 @@
-import type { PublicUser } from '@cnotes/shared'
-import { useEffect, useState } from 'react'
-import { api } from './api'
+import type { PublicUser } from "@cnotes/shared"
+import { useEffect, useState } from "react"
+import { api } from "./api"
 
-const KEY = 'cnotes:users'
+const KEY = "cnotes:users"
 
 function cached(): PublicUser[] {
   try {
-    return JSON.parse(localStorage.getItem(KEY) ?? '[]') as PublicUser[]
+    return JSON.parse(localStorage.getItem(KEY) ?? "[]") as PublicUser[]
   } catch {
     return []
   }
@@ -16,7 +16,7 @@ function cached(): PublicUser[] {
 export function useUsers(): PublicUser[] {
   const [users, setUsers] = useState<PublicUser[]>(cached)
   useEffect(() => {
-    api<PublicUser[]>('/auth/users')
+    api<PublicUser[]>("/auth/users")
       .then((list) => {
         setUsers(list)
         try {

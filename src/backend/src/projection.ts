@@ -1,9 +1,9 @@
 // Keeps the SQL "projection" (pages table + search index) in step with the
 // Yjs documents, which remain the source of truth. Everything here can be
 // rebuilt from the documents table.
-import { CONTENT_FIELD, contentToText, listPages, type PageMeta } from '@cnotes/shared'
-import * as Y from 'yjs'
-import type { DB } from './db'
+import { CONTENT_FIELD, contentToText, listPages, type PageMeta } from "@cnotes/shared"
+import * as Y from "yjs"
+import type { DB } from "./db"
 
 export class Projection {
   constructor(private db: DB) {}
@@ -13,7 +13,7 @@ export class Projection {
     const now = Date.now()
     const existing = new Map(
       (
-        this.db.prepare('SELECT id, title, parent_id, archived FROM pages').all() as {
+        this.db.prepare("SELECT id, title, parent_id, archived FROM pages").all() as {
           id: string
           title: string
           parent_id: string | null
@@ -64,18 +64,18 @@ export class Projection {
   }
 
   private reindex(pageId: string) {
-    const row = this.db.prepare('SELECT title, body FROM pages WHERE id = ?').get(pageId) as
+    const row = this.db.prepare("SELECT title, body FROM pages WHERE id = ?").get(pageId) as
       { title: string; body: string } | undefined
-    this.db.prepare('DELETE FROM search_fts WHERE page_id = ?').run(pageId)
+    this.db.prepare("DELETE FROM search_fts WHERE page_id = ?").run(pageId)
     if (row) {
       const files = (
-        this.db.prepare('SELECT filename FROM attachments WHERE page_id = ?').all(pageId) as {
+        this.db.prepare("SELECT filename FROM attachments WHERE page_id = ?").all(pageId) as {
           filename: string
         }[]
       ).map((f) => f.filename)
       this.db
-        .prepare('INSERT INTO search_fts (page_id, title, body) VALUES (?, ?, ?)')
-        .run(pageId, row.title, [row.body, ...files].join('\n'))
+        .prepare("INSERT INTO search_fts (page_id, title, body) VALUES (?, ?, ?)")
+        .run(pageId, row.title, [row.body, ...files].join("\n"))
     }
   }
 

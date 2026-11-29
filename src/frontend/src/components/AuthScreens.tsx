@@ -1,9 +1,9 @@
-import { APP_NAME, type LoginResponse, type PublicUser, type SessionResponse } from '@cnotes/shared'
-import QRCode from 'qrcode'
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
-import { api } from '../lib/api'
-import { useAuth } from '../lib/auth'
-import { Button, Card, ErrorText, Field } from './ui'
+import { APP_NAME, type LoginResponse, type PublicUser, type SessionResponse } from "@cnotes/shared"
+import QRCode from "qrcode"
+import { useEffect, useState, type FormEvent, type ReactNode } from "react"
+import { api } from "../lib/api"
+import { useAuth } from "../lib/auth"
+import { Button, Card, ErrorText, Field } from "./ui"
 
 function Shell({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -19,14 +19,14 @@ function Shell({ title, children }: { title: string; children: ReactNode }) {
 
 function useSubmit() {
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
+  const [error, setError] = useState("")
   const run = async (fn: () => Promise<void>) => {
     setBusy(true)
-    setError('')
+    setError("")
     try {
       await fn()
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Something went wrong')
+      setError(err instanceof Error ? err.message : "Something went wrong")
     } finally {
       setBusy(false)
     }
@@ -43,13 +43,13 @@ export function SetupScreen({ tokenRequired }: { tokenRequired: boolean }) {
   const onSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     const f = new FormData(e.currentTarget)
-    const password = String(f.get('password'))
-    const username = String(f.get('username')).trim()
+    const password = String(f.get("password"))
+    const username = String(f.get("username")).trim()
     void run(async () => {
-      await api<PublicUser>('/auth/setup', {
-        method: 'POST',
+      await api<PublicUser>("/auth/setup", {
+        method: "POST",
         json: {
-          ...(tokenRequired ? { setupToken: String(f.get('setupToken')).trim() } : {}),
+          ...(tokenRequired ? { setupToken: String(f.get("setupToken")).trim() } : {}),
           username,
           password,
         },
@@ -98,25 +98,25 @@ export function SetupScreen({ tokenRequired }: { tokenRequired: boolean }) {
 }
 
 type Step =
-  | { kind: 'password' }
-  | { kind: 'totp'; challenge: string }
-  | { kind: 'enroll'; challenge: string; secret: string; otpauthUrl: string }
-  | { kind: 'recovery'; user: PublicUser; codes: string[] }
+  | { kind: "password" }
+  | { kind: "totp"; challenge: string }
+  | { kind: "enroll"; challenge: string; secret: string; otpauthUrl: string }
+  | { kind: "recovery"; user: PublicUser; codes: string[] }
 
 export function LoginScreen({ initial }: { initial?: { username: string; password: string } }) {
   const { signedIn } = useAuth()
-  const [step, setStep] = useState<Step>({ kind: 'password' })
+  const [step, setStep] = useState<Step>({ kind: "password" })
   const { busy, error, run } = useSubmit()
 
   const startLogin = (username: string, password: string) =>
     run(async () => {
-      const res = await api<LoginResponse>('/auth/login', {
-        method: 'POST',
+      const res = await api<LoginResponse>("/auth/login", {
+        method: "POST",
         json: { username, password },
       })
-      if (res.step === 'done') signedIn(res.user)
-      else if (res.step === 'totp') setStep({ kind: 'totp', challenge: res.challenge })
-      else setStep({ kind: 'enroll', ...res })
+      if (res.step === "done") signedIn(res.user)
+      else if (res.step === "totp") setStep({ kind: "totp", challenge: res.challenge })
+      else setStep({ kind: "enroll", ...res })
     })
 
   useEffect(() => {
@@ -124,11 +124,11 @@ export function LoginScreen({ initial }: { initial?: { username: string; passwor
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  if (step.kind === 'password') {
+  if (step.kind === "password") {
     const onSubmit = (e: FormEvent<HTMLFormElement>) => {
       e.preventDefault()
       const f = new FormData(e.currentTarget)
-      void startLogin(String(f.get('username')).trim(), String(f.get('password')))
+      void startLogin(String(f.get("username")).trim(), String(f.get("password")))
     }
     return (
       <Shell title={`Sign in to ${APP_NAME}`}>
@@ -156,13 +156,13 @@ export function LoginScreen({ initial }: { initial?: { username: string; passwor
     )
   }
 
-  if (step.kind === 'totp') {
+  if (step.kind === "totp") {
     const onSubmit = (e: FormEvent<HTMLFormElement>) => {
       e.preventDefault()
-      const code = String(new FormData(e.currentTarget).get('code'))
+      const code = String(new FormData(e.currentTarget).get("code"))
       void run(async () => {
-        const res = await api<SessionResponse>('/auth/verify', {
-          method: 'POST',
+        const res = await api<SessionResponse>("/auth/verify", {
+          method: "POST",
           json: { challenge: step.challenge, code },
         })
         signedIn(res.user)
@@ -188,7 +188,7 @@ export function LoginScreen({ initial }: { initial?: { username: string; passwor
             type="button"
             variant="ghost"
             className="w-full"
-            onClick={() => setStep({ kind: 'password' })}
+            onClick={() => setStep({ kind: "password" })}
           >
             Back
           </Button>
@@ -197,7 +197,7 @@ export function LoginScreen({ initial }: { initial?: { username: string; passwor
     )
   }
 
-  if (step.kind === 'enroll') {
+  if (step.kind === "enroll") {
     return (
       <Enroll
         step={step}
@@ -205,11 +205,11 @@ export function LoginScreen({ initial }: { initial?: { username: string; passwor
         error={error}
         onSubmit={(code) =>
           run(async () => {
-            const res = await api<SessionResponse>('/auth/enroll', {
-              method: 'POST',
+            const res = await api<SessionResponse>("/auth/enroll", {
+              method: "POST",
               json: { challenge: step.challenge, code },
             })
-            setStep({ kind: 'recovery', user: res.user, codes: res.recoveryCodes ?? [] })
+            setStep({ kind: "recovery", user: res.user, codes: res.recoveryCodes ?? [] })
           })
         }
       />
@@ -230,7 +230,7 @@ function Enroll({
   error: string
   onSubmit: (code: string) => void
 }) {
-  const [qr, setQr] = useState('')
+  const [qr, setQr] = useState("")
   useEffect(() => {
     void QRCode.toDataURL(step.otpauthUrl, { margin: 1, width: 220 }).then(setQr)
   }, [step.otpauthUrl])
@@ -262,7 +262,7 @@ function Enroll({
       <form
         onSubmit={(e) => {
           e.preventDefault()
-          onSubmit(String(new FormData(e.currentTarget).get('code')))
+          onSubmit(String(new FormData(e.currentTarget).get("code")))
         }}
         className="space-y-4"
       >
@@ -303,10 +303,10 @@ function RecoveryCodes({ codes, onDone }: { codes: string[]; onDone: () => void 
       <Button
         variant="secondary"
         onClick={() => {
-          void navigator.clipboard?.writeText(codes.join('\n')).then(() => setCopied(true))
+          void navigator.clipboard?.writeText(codes.join("\n")).then(() => setCopied(true))
         }}
       >
-        {copied ? 'Copied' : 'Copy codes'}
+        {copied ? "Copied" : "Copy codes"}
       </Button>
       <Button onClick={onDone}>I have saved them</Button>
     </Shell>

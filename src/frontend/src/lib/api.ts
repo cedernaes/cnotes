@@ -18,10 +18,10 @@ export async function api<T>(
 ): Promise<T> {
   const { json, headers, ...rest } = init
   const res = await fetch(`/api${path}`, {
-    credentials: 'same-origin',
+    credentials: "same-origin",
     ...rest,
     headers: {
-      ...(json !== undefined ? { 'Content-Type': 'application/json' } : {}),
+      ...(json !== undefined ? { "Content-Type": "application/json" } : {}),
       ...headers,
     },
     body: json !== undefined ? JSON.stringify(json) : init.body,

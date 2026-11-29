@@ -1,11 +1,11 @@
-import { DEFAULT_SOURCE_URL, type PublicUser, type SessionInfo } from '@cnotes/shared'
-import { createFileRoute, Link } from '@tanstack/react-router'
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import { Button, Card, ErrorText, Field, formatRelative, SectionTitle } from '../components/ui'
-import { api } from '../lib/api'
-import { useAuth, useUser } from '../lib/auth'
+import { DEFAULT_SOURCE_URL, type PublicUser, type SessionInfo } from "@cnotes/shared"
+import { createFileRoute, Link } from "@tanstack/react-router"
+import { useCallback, useEffect, useState, type FormEvent } from "react"
+import { Button, Card, ErrorText, Field, formatRelative, SectionTitle } from "../components/ui"
+import { api } from "../lib/api"
+import { useAuth, useUser } from "../lib/auth"
 
-export const Route = createFileRoute('/settings')({
+export const Route = createFileRoute("/settings")({
   component: Settings,
 })
 
@@ -42,8 +42,8 @@ function Settings() {
         <p className="text-sm">
           <Link to="/about" className="underline">
             About cnotes
-          </Link>{' '}
-          ·{' '}
+          </Link>{" "}
+          ·{" "}
           <a href={DEFAULT_SOURCE_URL} className="underline" target="_blank" rel="noreferrer">
             Source code
           </a>
@@ -58,34 +58,34 @@ function Settings() {
 
 function useOnlineData<T>(path: string) {
   const [data, setData] = useState<T | null>(null)
-  const [error, setError] = useState('')
+  const [error, setError] = useState("")
   const reload = useCallback(() => {
     api<T>(path)
       .then((d) => {
         setData(d)
-        setError('')
+        setError("")
       })
-      .catch(() => setError('Needs a connection to the server.'))
+      .catch(() => setError("Needs a connection to the server."))
   }, [path])
   useEffect(reload, [reload])
   return { data, error, reload }
 }
 
 function Members() {
-  const { data: users, error, reload } = useOnlineData<PublicUser[]>('/auth/users')
+  const { data: users, error, reload } = useOnlineData<PublicUser[]>("/auth/users")
   const [adding, setAdding] = useState(false)
-  const [formError, setFormError] = useState('')
-  const [added, setAdded] = useState('')
+  const [formError, setFormError] = useState("")
+  const [added, setAdded] = useState("")
 
   const onSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     const f = new FormData(e.currentTarget)
-    setFormError('')
-    api<PublicUser>('/auth/users', {
-      method: 'POST',
+    setFormError("")
+    api<PublicUser>("/auth/users", {
+      method: "POST",
       json: {
-        username: String(f.get('username')).trim(),
-        password: String(f.get('password')),
+        username: String(f.get("username")).trim(),
+        password: String(f.get("password")),
       },
     })
       .then((u) => {
@@ -152,7 +152,7 @@ function Members() {
 }
 
 function Sessions() {
-  const { data: sessions, error, reload } = useOnlineData<SessionInfo[]>('/auth/sessions')
+  const { data: sessions, error, reload } = useOnlineData<SessionInfo[]>("/auth/sessions")
   const { refresh } = useAuth()
   return (
     <section className="space-y-2">
@@ -175,7 +175,7 @@ function Sessions() {
             <Button
               variant="ghost"
               onClick={() =>
-                void api(`/auth/sessions/${s.id}`, { method: 'DELETE' }).then(() =>
+                void api(`/auth/sessions/${s.id}`, { method: "DELETE" }).then(() =>
                   s.current ? refresh() : reload(),
                 )
               }
@@ -191,7 +191,7 @@ function Sessions() {
 
 function ChangePassword() {
   const [open, setOpen] = useState(false)
-  const [error, setError] = useState('')
+  const [error, setError] = useState("")
   const [done, setDone] = useState(false)
   if (!open) {
     return (
@@ -209,12 +209,12 @@ function ChangePassword() {
   const onSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     const f = new FormData(e.currentTarget)
-    if (f.get('newPassword') !== f.get('confirm')) return setError('The new passwords do not match')
-    api('/auth/password', {
-      method: 'POST',
+    if (f.get("newPassword") !== f.get("confirm")) return setError("The new passwords do not match")
+    api("/auth/password", {
+      method: "POST",
       json: {
-        currentPassword: String(f.get('currentPassword')),
-        newPassword: String(f.get('newPassword')),
+        currentPassword: String(f.get("currentPassword")),
+        newPassword: String(f.get("newPassword")),
       },
     })
       .then(() => {

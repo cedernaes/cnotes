@@ -1,13 +1,13 @@
-import { CONTENT_FIELD, countTasks, FILE_URL_PREFIX, type Attachment } from '@cnotes/shared'
-import type { Editor as TiptapEditor } from '@tiptap/core'
-import { EditorContent, useEditor, useEditorState } from '@tiptap/react'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { ApiError } from '../lib/api'
-import { userColor } from '../lib/ids'
-import type { DocHandle } from '../lib/sync'
-import { touchPage, updatePage } from '../lib/workspace'
-import { editorExtensions, looksLikeMarkdown } from './editorExtensions'
-import { ErrorText } from './ui'
+import { CONTENT_FIELD, countTasks, FILE_URL_PREFIX, type Attachment } from "@cnotes/shared"
+import type { Editor as TiptapEditor } from "@tiptap/core"
+import { EditorContent, useEditor, useEditorState } from "@tiptap/react"
+import { useEffect, useRef, useState, type ReactNode } from "react"
+import { ApiError } from "../lib/api"
+import { userColor } from "../lib/ids"
+import type { DocHandle } from "../lib/sync"
+import { touchPage, updatePage } from "../lib/workspace"
+import { editorExtensions, looksLikeMarkdown } from "./editorExtensions"
+import { ErrorText } from "./ui"
 
 interface Props {
   handle: DocHandle
@@ -20,7 +20,7 @@ interface Props {
 export function clearCheckedItems(editor: TiptapEditor): number {
   const ranges: { from: number; to: number }[] = []
   editor.state.doc.descendants((node, pos) => {
-    if (node.type.name === 'taskItem' && node.attrs.checked) {
+    if (node.type.name === "taskItem" && node.attrs.checked) {
       ranges.push({ from: pos, to: pos + node.nodeSize })
       return false
     }
@@ -32,7 +32,7 @@ export function clearCheckedItems(editor: TiptapEditor): number {
     const $from = tr.doc.resolve(r.from)
     const list = $from.parent
     // Removing the only item would leave an invalid empty list: remove the list.
-    if (list.type.name === 'taskList' && list.childCount === 1) {
+    if (list.type.name === "taskList" && list.childCount === 1) {
       tr.delete($from.before(), $from.after())
     } else {
       tr.delete(r.from, r.to)
@@ -44,18 +44,18 @@ export function clearCheckedItems(editor: TiptapEditor): number {
 
 async function upload(pageId: string, file: File): Promise<Attachment> {
   const body = new FormData()
-  body.append('file', file)
+  body.append("file", file)
   const res = await fetch(`/api/files?pageId=${encodeURIComponent(pageId)}`, {
-    method: 'POST',
+    method: "POST",
     body,
   })
   const json = (await res.json().catch(() => ({}))) as Attachment & { error?: string }
-  if (!res.ok) throw new ApiError(json.error ?? 'Upload failed', res.status)
+  if (!res.ok) throw new ApiError(json.error ?? "Upload failed", res.status)
   return json
 }
 
 export function Editor({ handle, pageId, user, autoFocus }: Props) {
-  const [error, setError] = useState('')
+  const [error, setError] = useState("")
   const [uploading, setUploading] = useState(0)
   const photoInput = useRef<HTMLInputElement>(null)
   const fileInput = useRef<HTMLInputElement>(null)
@@ -63,9 +63,9 @@ export function Editor({ handle, pageId, user, autoFocus }: Props) {
   const editor = useEditor(
     {
       extensions: editorExtensions(handle, { name: user.displayName, color: userColor(user.id) }),
-      autofocus: autoFocus ? 'end' : false,
+      autofocus: autoFocus ? "end" : false,
       editorProps: {
-        attributes: { class: 'cnotes-editor', 'data-testid': 'editor', spellcheck: 'true' },
+        attributes: { class: "cnotes-editor", "data-testid": "editor", spellcheck: "true" },
         handlePaste(view, event) {
           const data = event.clipboardData
           if (!data) return false
@@ -74,9 +74,9 @@ export function Editor({ handle, pageId, user, autoFocus }: Props) {
             void insertFiles(files)
             return true
           }
-          const text = data.getData('text/plain')
+          const text = data.getData("text/plain")
           if (
-            !data.getData('text/html') &&
+            !data.getData("text/html") &&
             text &&
             looksLikeMarkdown(text) &&
             editorRef.current?.markdown
@@ -104,10 +104,10 @@ export function Editor({ handle, pageId, user, autoFocus }: Props) {
   const state = useEditorState({
     editor,
     selector: ({ editor: e }) => ({
-      taskList: e?.isActive('taskList') ?? false,
-      bulletList: e?.isActive('bulletList') ?? false,
-      heading: e?.isActive('heading', { level: 2 }) ?? false,
-      bold: e?.isActive('bold') ?? false,
+      taskList: e?.isActive("taskList") ?? false,
+      bulletList: e?.isActive("bulletList") ?? false,
+      heading: e?.isActive("heading", { level: 2 }) ?? false,
+      bold: e?.isActive("bold") ?? false,
     }),
   })
 
@@ -132,19 +132,19 @@ export function Editor({ handle, pageId, user, autoFocus }: Props) {
       }
     }
     recount()
-    handle.doc.on('update', onUpdate)
+    handle.doc.on("update", onUpdate)
     return () => {
       // Don't lose a pending count when leaving the page right after typing.
       if (timer) {
         clearTimeout(timer)
         recount()
       }
-      handle.doc.off('update', onUpdate)
+      handle.doc.off("update", onUpdate)
     }
   }, [handle, pageId, user.id])
 
   async function insertFiles(files: File[]) {
-    setError('')
+    setError("")
     for (const file of files) {
       setUploading((n) => n + 1)
       try {
@@ -155,17 +155,17 @@ export function Editor({ handle, pageId, user, autoFocus }: Props) {
         else
           chain
             .insertContent({
-              type: 'fileAttachment',
+              type: "fileAttachment",
               attrs: { id: a.id, filename: a.filename, size: a.size, mime: a.mime },
             })
             .run()
       } catch (err) {
         setError(
           err instanceof TypeError
-            ? 'Photos and files need a connection to the server. Try again when you are online.'
+            ? "Photos and files need a connection to the server. Try again when you are online."
             : err instanceof Error
               ? err.message
-              : 'Upload failed',
+              : "Upload failed",
         )
       } finally {
         setUploading((n) => n - 1)
@@ -231,7 +231,7 @@ export function Editor({ handle, pageId, user, autoFocus }: Props) {
         data-testid="photo-input"
         onChange={(e) => {
           void insertFiles([...(e.target.files ?? [])])
-          e.target.value = ''
+          e.target.value = ""
         }}
       />
       <input
@@ -242,7 +242,7 @@ export function Editor({ handle, pageId, user, autoFocus }: Props) {
         data-testid="file-input"
         onChange={(e) => {
           void insertFiles([...(e.target.files ?? [])])
-          e.target.value = ''
+          e.target.value = ""
         }}
       />
       {uploading > 0 && <p className="mb-2 text-sm text-stone-500">Uploading…</p>}
@@ -271,7 +271,7 @@ function Tool({
       aria-pressed={active}
       onMouseDown={(e) => e.preventDefault()}
       onClick={onClick}
-      className={`flex h-10 w-9 shrink-0 items-center justify-center rounded-lg ${active ? 'bg-stone-200 dark:bg-stone-700' : 'hover:bg-stone-200 dark:hover:bg-stone-800'}`}
+      className={`flex h-10 w-9 shrink-0 items-center justify-center rounded-lg ${active ? "bg-stone-200 dark:bg-stone-700" : "hover:bg-stone-200 dark:hover:bg-stone-800"}`}
     >
       <svg
         viewBox="0 0 24 24"

@@ -1,23 +1,23 @@
 // Live sync of Yjs documents over WebSocket (/sync), using Hocuspocus.
 // Authentication happens on the HTTP upgrade, using the session cookie.
-import type { IncomingMessage } from 'node:http'
-import type { Duplex } from 'node:stream'
-import { Hocuspocus } from '@hocuspocus/server'
-import { parseDocName, type PublicUser } from '@cnotes/shared'
-import type { FastifyBaseLogger } from 'fastify'
-import { WebSocketServer, type WebSocket } from 'ws'
-import * as Y from 'yjs'
-import type { AuthService } from './auth'
-import type { DB } from './db'
-import { SESSION_COOKIE } from './http'
-import type { Projection } from './projection'
+import type { IncomingMessage } from "node:http"
+import type { Duplex } from "node:stream"
+import { Hocuspocus } from "@hocuspocus/server"
+import { parseDocName, type PublicUser } from "@cnotes/shared"
+import type { FastifyBaseLogger } from "fastify"
+import { WebSocketServer, type WebSocket } from "ws"
+import * as Y from "yjs"
+import type { AuthService } from "./auth"
+import type { DB } from "./db"
+import { SESSION_COOKIE } from "./http"
+import type { Projection } from "./projection"
 
 export interface SyncContext {
   user: PublicUser
   sessionId: string
 }
 
-export const SYNC_PATH = '/sync'
+export const SYNC_PATH = "/sync"
 
 export class SyncServer {
   readonly hocuspocus: Hocuspocus<SyncContext>
@@ -33,16 +33,16 @@ export class SyncServer {
     private parseCookie: (header: string) => Record<string, string | undefined>,
   ) {
     this.hocuspocus = new Hocuspocus<SyncContext>({
-      name: 'cnotes',
+      name: "cnotes",
       quiet: true,
       debounce: 2000,
       maxDebounce: 10000,
       onConnect: async ({ documentName }) => {
-        if (!parseDocName(documentName)) throw new Error('Unknown document')
+        if (!parseDocName(documentName)) throw new Error("Unknown document")
       },
       onLoadDocument: async ({ documentName, document }) => {
         const row = this.db
-          .prepare('SELECT state FROM documents WHERE name = ?')
+          .prepare("SELECT state FROM documents WHERE name = ?")
           .get(documentName) as { state: Buffer } | undefined
         if (row) Y.applyUpdate(document, new Uint8Array(row.state))
         return document
@@ -70,10 +70,10 @@ export class SyncServer {
       )
       .run(documentName, state, Date.now(), userId)
     try {
-      if (ref.kind === 'workspace') this.projection.applyWorkspace(document, userId)
+      if (ref.kind === "workspace") this.projection.applyWorkspace(document, userId)
       else this.projection.applyPage(ref.pageId, document, userId)
     } catch (err) {
-      this.log.error({ err, documentName }, 'failed to update search index')
+      this.log.error({ err, documentName }, "failed to update search index")
     }
   }
 
@@ -81,7 +81,7 @@ export class SyncServer {
   loadStored(documentName: string): Y.Doc | null {
     const live = this.hocuspocus.documents.get(documentName)
     if (live) return live
-    const row = this.db.prepare('SELECT state FROM documents WHERE name = ?').get(documentName) as
+    const row = this.db.prepare("SELECT state FROM documents WHERE name = ?").get(documentName) as
       { state: Buffer } | undefined
     if (!row) return null
     const doc = new Y.Doc()
@@ -98,7 +98,7 @@ export class SyncServer {
           host: req.headers.host,
           hasCookie: !!req.headers.cookie,
         },
-        'sync connection rejected',
+        "sync connection rejected",
       )
       socket.write(`HTTP/1.1 ${code} ${message}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`)
       socket.destroy()
@@ -110,21 +110,21 @@ export class SyncServer {
       try {
         originHost = new URL(origin).host
       } catch {
-        return reject(403, 'Forbidden')
+        return reject(403, "Forbidden")
       }
-      if (originHost !== req.headers.host) return reject(403, 'Forbidden')
+      if (originHost !== req.headers.host) return reject(403, "Forbidden")
     }
-    const cookies = this.parseCookie(req.headers.cookie ?? '')
+    const cookies = this.parseCookie(req.headers.cookie ?? "")
     const session = this.auth.validateSession(cookies[SESSION_COOKIE])
-    if (!session) return reject(401, 'Unauthorized')
+    if (!session) return reject(401, "Unauthorized")
 
     this.wss.handleUpgrade(req, socket, head, (ws) => {
       const headers = new Headers()
       for (const [k, v] of Object.entries(req.headers)) {
-        if (typeof v === 'string') headers.set(k, v)
+        if (typeof v === "string") headers.set(k, v)
       }
-      headers.delete('cookie')
-      const request = new Request(`http://localhost${req.url ?? '/'}`, { headers })
+      headers.delete("cookie")
+      const request = new Request(`http://localhost${req.url ?? "/"}`, { headers })
       const context: SyncContext = { user: session.user, sessionId: session.sessionId }
       const connection = this.hocuspocus.handleConnection(ws, request, context)
 
@@ -132,23 +132,23 @@ export class SyncServer {
       if (!set) this.socketsBySession.set(session.sessionId, (set = new Set()))
       set.add(ws)
 
-      ws.on('message', (data: Buffer | ArrayBuffer | Buffer[]) => {
+      ws.on("message", (data: Buffer | ArrayBuffer | Buffer[]) => {
         const buf = Array.isArray(data) ? Buffer.concat(data) : Buffer.from(data as ArrayBuffer)
         connection.handleMessage(new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength))
       })
-      ws.on('pong', () => connection.touch())
-      ws.on('close', (code, reason) => {
+      ws.on("pong", () => connection.touch())
+      ws.on("close", (code, reason) => {
         set!.delete(ws)
         if (set!.size === 0) this.socketsBySession.delete(session.sessionId)
         connection.handleClose({ code, reason: reason.toString() })
       })
-      ws.on('error', (err) => this.log.warn({ err }, 'sync socket error'))
+      ws.on("error", (err) => this.log.warn({ err }, "sync socket error"))
     })
   }
 
   /** Closes live connections of a revoked session. */
   closeSession(sessionId: string) {
-    for (const ws of this.socketsBySession.get(sessionId) ?? []) ws.close(4401, 'Session ended')
+    for (const ws of this.socketsBySession.get(sessionId) ?? []) ws.close(4401, "Session ended")
   }
 
   async close() {

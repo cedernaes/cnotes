@@ -1,10 +1,10 @@
 // Shape of the Yjs documents shared by the web app and the server.
-import * as Y from 'yjs'
+import * as Y from "yjs"
 
 /** The single workspace document: page tree, titles and pins. */
-export const WORKSPACE_DOC = 'workspace'
+export const WORKSPACE_DOC = "workspace"
 /** Field in a page document that holds the TipTap/ProseMirror content. */
-export const CONTENT_FIELD = 'content'
+export const CONTENT_FIELD = "content"
 
 const PAGE_ID_RE = /^[A-Za-z0-9_-]{8,64}$/
 
@@ -16,13 +16,13 @@ export function pageDocName(pageId: string): string {
   return `page:${pageId}`
 }
 
-export type DocRef = { kind: 'workspace' } | { kind: 'page'; pageId: string }
+export type DocRef = { kind: "workspace" } | { kind: "page"; pageId: string }
 
 export function parseDocName(name: string): DocRef | null {
-  if (name === WORKSPACE_DOC) return { kind: 'workspace' }
-  if (name.startsWith('page:')) {
+  if (name === WORKSPACE_DOC) return { kind: "workspace" }
+  if (name.startsWith("page:")) {
     const pageId = name.slice(5)
-    if (isPageId(pageId)) return { kind: 'page', pageId }
+    if (isPageId(pageId)) return { kind: "page", pageId }
   }
   return null
 }
@@ -45,34 +45,34 @@ export interface PageMeta {
 export type PageEntry = Y.Map<unknown>
 
 export function pagesMap(doc: Y.Doc): Y.Map<PageEntry> {
-  return doc.getMap<PageEntry>('pages')
+  return doc.getMap<PageEntry>("pages")
 }
 
 /** pageId -> order string. A map (not an array) so concurrent pins never duplicate. */
 export function pinnedMap(doc: Y.Doc): Y.Map<string> {
-  return doc.getMap<string>('pinned')
+  return doc.getMap<string>("pinned")
 }
 
-function str(v: unknown, fallback = ''): string {
-  return typeof v === 'string' ? v : fallback
+function str(v: unknown, fallback = ""): string {
+  return typeof v === "string" ? v : fallback
 }
 function num(v: unknown): number {
-  return typeof v === 'number' && Number.isFinite(v) ? v : 0
+  return typeof v === "number" && Number.isFinite(v) ? v : 0
 }
 
 export function readPage(id: string, entry: PageEntry): PageMeta {
-  const parentId = entry.get('parentId')
+  const parentId = entry.get("parentId")
   return {
     id,
-    title: str(entry.get('title')),
-    parentId: typeof parentId === 'string' && parentId ? parentId : null,
-    order: str(entry.get('order'), 'a0'),
-    archived: entry.get('archived') === true,
-    createdAt: num(entry.get('createdAt')),
-    createdBy: str(entry.get('createdBy')),
-    updatedAt: num(entry.get('updatedAt')),
-    updatedBy: str(entry.get('updatedBy')),
-    openTasks: num(entry.get('openTasks')),
+    title: str(entry.get("title")),
+    parentId: typeof parentId === "string" && parentId ? parentId : null,
+    order: str(entry.get("order"), "a0"),
+    archived: entry.get("archived") === true,
+    createdAt: num(entry.get("createdAt")),
+    createdBy: str(entry.get("createdBy")),
+    updatedAt: num(entry.get("updatedAt")),
+    updatedBy: str(entry.get("updatedBy")),
+    openTasks: num(entry.get("openTasks")),
   }
 }
 

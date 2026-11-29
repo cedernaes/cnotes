@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import * as Y from 'yjs'
+import { describe, expect, it } from "vitest"
+import * as Y from "yjs"
 import {
   buildTree,
   isSelfOrDescendant,
@@ -10,19 +10,19 @@ import {
   parseDocName,
   pinnedMap,
   type PageMeta,
-} from './docs'
+} from "./docs"
 
 function page(id: string, parentId: string | null, extra: Partial<PageMeta> = {}): PageMeta {
   return {
     id,
     title: id,
     parentId,
-    order: 'a0',
+    order: "a0",
     archived: false,
     createdAt: 0,
-    createdBy: '',
+    createdBy: "",
     updatedAt: 0,
-    updatedBy: '',
+    updatedBy: "",
     openTasks: 0,
     ...extra,
   }
@@ -31,37 +31,37 @@ function page(id: string, parentId: string | null, extra: Partial<PageMeta> = {}
 const ids = (nodes: ReturnType<typeof buildTree>): unknown =>
   nodes.map((n) => (n.children.length ? [n.page.id, ids(n.children)] : n.page.id))
 
-describe('parseDocName', () => {
-  it('accepts workspace and page names only', () => {
-    expect(parseDocName('workspace')).toEqual({ kind: 'workspace' })
-    expect(parseDocName('page:abcdefgh12')).toEqual({ kind: 'page', pageId: 'abcdefgh12' })
-    expect(parseDocName('page:../../etc')).toBeNull()
-    expect(parseDocName('other')).toBeNull()
+describe("parseDocName", () => {
+  it("accepts workspace and page names only", () => {
+    expect(parseDocName("workspace")).toEqual({ kind: "workspace" })
+    expect(parseDocName("page:abcdefgh12")).toEqual({ kind: "page", pageId: "abcdefgh12" })
+    expect(parseDocName("page:../../etc")).toBeNull()
+    expect(parseDocName("other")).toBeNull()
   })
 })
 
-describe('buildTree', () => {
-  it('nests and sorts by order then title', () => {
+describe("buildTree", () => {
+  it("nests and sorts by order then title", () => {
     const tree = buildTree([
-      page('b', null, { order: 'a1' }),
-      page('a', null, { order: 'a0' }),
-      page('c', 'a', { title: 'zeta' }),
-      page('d', 'a', { title: 'alpha' }),
+      page("b", null, { order: "a1" }),
+      page("a", null, { order: "a0" }),
+      page("c", "a", { title: "zeta" }),
+      page("d", "a", { title: "alpha" }),
     ])
-    expect(ids(tree)).toEqual([['a', ['d', 'c']], 'b'])
+    expect(ids(tree)).toEqual([["a", ["d", "c"]], "b"])
   })
 
-  it('shows orphans and children of archived pages at the top', () => {
+  it("shows orphans and children of archived pages at the top", () => {
     const tree = buildTree([
-      page('a', 'missing'),
-      page('x', null, { archived: true }),
-      page('y', 'x'),
+      page("a", "missing"),
+      page("x", null, { archived: true }),
+      page("y", "x"),
     ])
-    expect(ids(tree)).toEqual(['a', 'y'])
+    expect(ids(tree)).toEqual(["a", "y"])
   })
 
-  it('breaks cycles from concurrent moves without losing pages', () => {
-    const tree = buildTree([page('a', 'b'), page('b', 'a'), page('c', 'b')])
+  it("breaks cycles from concurrent moves without losing pages", () => {
+    const tree = buildTree([page("a", "b"), page("b", "a"), page("c", "b")])
     const all: string[] = []
     const walk = (n: ReturnType<typeof buildTree>) =>
       n.forEach((x) => {
@@ -69,32 +69,32 @@ describe('buildTree', () => {
         walk(x.children)
       })
     walk(tree)
-    expect(all.sort()).toEqual(['a', 'b', 'c'])
+    expect(all.sort()).toEqual(["a", "b", "c"])
   })
 })
 
-describe('tree helpers', () => {
-  const pages = [page('a', null), page('b', 'a'), page('c', 'b')]
-  it('detects descendants', () => {
-    expect(isSelfOrDescendant(pages, 'a', 'c')).toBe(true)
-    expect(isSelfOrDescendant(pages, 'c', 'a')).toBe(false)
-    expect(isSelfOrDescendant(pages, 'a', 'a')).toBe(true)
+describe("tree helpers", () => {
+  const pages = [page("a", null), page("b", "a"), page("c", "b")]
+  it("detects descendants", () => {
+    expect(isSelfOrDescendant(pages, "a", "c")).toBe(true)
+    expect(isSelfOrDescendant(pages, "c", "a")).toBe(false)
+    expect(isSelfOrDescendant(pages, "a", "a")).toBe(true)
   })
-  it('builds breadcrumbs', () => {
-    expect(pagePath(pages, 'c').map((p) => p.id)).toEqual(['a', 'b', 'c'])
+  it("builds breadcrumbs", () => {
+    expect(pagePath(pages, "c").map((p) => p.id)).toEqual(["a", "b", "c"])
   })
 })
 
-describe('workspace doc', () => {
-  it('reads pages and pins', () => {
+describe("workspace doc", () => {
+  it("reads pages and pins", () => {
     const doc = new Y.Doc()
     const entry = new Y.Map<unknown>()
-    pagesMap(doc).set('page12345', entry)
-    entry.set('title', 'Shopping')
-    entry.set('openTasks', 3)
-    pinnedMap(doc).set('page12345', 'a1')
-    pinnedMap(doc).set('other1234', 'a0')
-    expect(listPages(doc)).toMatchObject([{ id: 'page12345', title: 'Shopping', openTasks: 3 }])
-    expect(listPinned(doc)).toEqual(['other1234', 'page12345'])
+    pagesMap(doc).set("page12345", entry)
+    entry.set("title", "Shopping")
+    entry.set("openTasks", 3)
+    pinnedMap(doc).set("page12345", "a1")
+    pinnedMap(doc).set("other1234", "a0")
+    expect(listPages(doc)).toMatchObject([{ id: "page12345", title: "Shopping", openTasks: 3 }])
+    expect(listPinned(doc)).toEqual(["other1234", "page12345"])
   })
 })

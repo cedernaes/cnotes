@@ -1,21 +1,21 @@
-import { Type } from '@sinclair/typebox'
-import { SearchResponse } from '@cnotes/shared'
-import type { FastifyInstance } from 'fastify'
-import type { AuthService } from '../auth'
-import type { DB } from '../db'
-import { requireSession } from '../http'
+import { Type } from "@sinclair/typebox"
+import { SearchResponse } from "@cnotes/shared"
+import type { FastifyInstance } from "fastify"
+import type { AuthService } from "../auth"
+import type { DB } from "../db"
+import { requireSession } from "../http"
 
 /** Markers around matched text in snippets; the client turns them into highlights. */
-export const HL_START = '\u0002'
-export const HL_END = '\u0003'
+export const HL_START = "\u0002"
+export const HL_END = "\u0003"
 
 export function ftsQuery(q: string): string | null {
   const terms = q
     .split(/\s+/)
-    .map((t) => t.replace(/"/g, ''))
+    .map((t) => t.replace(/"/g, ""))
     .filter((t) => [...t].length >= 3)
   if (!terms.length) return null
-  return terms.map((t) => `"${t}"`).join(' ')
+  return terms.map((t) => `"${t}"`).join(" ")
 }
 
 export function search(db: DB, q: string, limit = 30) {
@@ -34,7 +34,7 @@ export function search(db: DB, q: string, limit = 30) {
       .all(fts, limit) as { pageId: string; title: string; snippet: string }[]
   }
   // Fewer than three characters: the trigram index can't help, use LIKE.
-  const like = `%${query.replace(/[\\%_]/g, (c) => '\\' + c)}%`
+  const like = `%${query.replace(/[\\%_]/g, (c) => "\\" + c)}%`
   return db
     .prepare(
       `SELECT id AS pageId, title, substr(body, 1, 120) AS snippet FROM pages
@@ -46,7 +46,7 @@ export function search(db: DB, q: string, limit = 30) {
 
 export async function searchRoutes(app: FastifyInstance, opts: { auth: AuthService; db: DB }) {
   app.get<{ Querystring: { q: string } }>(
-    '/search',
+    "/search",
     {
       preHandler: requireSession(opts.auth),
       schema: {

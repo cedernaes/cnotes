@@ -1,44 +1,44 @@
-import { CONTENT_FIELD, FILE_URL_PREFIX } from '@cnotes/shared'
-import { mergeAttributes, Node } from '@tiptap/core'
-import Collaboration from '@tiptap/extension-collaboration'
-import CollaborationCaret from '@tiptap/extension-collaboration-caret'
-import Image from '@tiptap/extension-image'
-import { TaskItem, TaskList } from '@tiptap/extension-list'
-import { Placeholder } from '@tiptap/extensions'
-import { Markdown } from '@tiptap/markdown'
-import StarterKit from '@tiptap/starter-kit'
-import type { DocHandle } from '../lib/sync'
-import { formatBytes } from './ui'
+import { CONTENT_FIELD, FILE_URL_PREFIX } from "@cnotes/shared"
+import { mergeAttributes, Node } from "@tiptap/core"
+import Collaboration from "@tiptap/extension-collaboration"
+import CollaborationCaret from "@tiptap/extension-collaboration-caret"
+import Image from "@tiptap/extension-image"
+import { TaskItem, TaskList } from "@tiptap/extension-list"
+import { Placeholder } from "@tiptap/extensions"
+import { Markdown } from "@tiptap/markdown"
+import StarterKit from "@tiptap/starter-kit"
+import type { DocHandle } from "../lib/sync"
+import { formatBytes } from "./ui"
 
 /** A downloadable file (PDF manual, receipt…) shown as a chip in the text. */
 export const FileAttachment = Node.create({
-  name: 'fileAttachment',
-  group: 'block',
+  name: "fileAttachment",
+  group: "block",
   atom: true,
   draggable: true,
   addAttributes() {
     return {
       id: { default: null },
-      filename: { default: 'file' },
+      filename: { default: "file" },
       size: { default: 0 },
-      mime: { default: 'application/octet-stream' },
+      mime: { default: "application/octet-stream" },
     }
   },
   parseHTML() {
-    return [{ tag: 'a[data-file-attachment]' }]
+    return [{ tag: "a[data-file-attachment]" }]
   },
   renderHTML({ node, HTMLAttributes }) {
     const { id, filename, size } = node.attrs as { id: string; filename: string; size: number }
     return [
-      'a',
+      "a",
       mergeAttributes(HTMLAttributes, {
-        'data-file-attachment': '',
+        "data-file-attachment": "",
         href: `${FILE_URL_PREFIX}${id}`,
         download: filename,
-        class: 'file-chip',
-        contenteditable: 'false',
+        class: "file-chip",
+        contenteditable: "false",
       }),
-      `📎 ${filename}${size ? ` · ${formatBytes(size)}` : ''}`,
+      `📎 ${filename}${size ? ` · ${formatBytes(size)}` : ""}`,
     ]
   },
 })
@@ -48,7 +48,7 @@ export function editorExtensions(handle: DocHandle, user: { name: string; color:
     StarterKit.configure({
       // Undo history comes from Yjs (Collaboration), so each person undoes only their own edits.
       undoRedo: false,
-      link: { openOnClick: true, autolink: true, defaultProtocol: 'https' },
+      link: { openOnClick: true, autolink: true, defaultProtocol: "https" },
       heading: { levels: [1, 2, 3] },
     }),
     TaskList,

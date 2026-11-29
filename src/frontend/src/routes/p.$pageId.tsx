@@ -4,16 +4,16 @@ import {
   pageDocName,
   pagePath,
   type PageMeta,
-} from '@cnotes/shared'
-import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { Editor } from '../components/Editor'
-import { pageTitle } from '../components/PageLink'
-import { Button, formatRelative } from '../components/ui'
-import { useUser } from '../lib/auth'
-import { useDoc, useProviderSynced } from '../lib/useDoc'
-import { useCreatePage } from '../lib/useCreatePage'
-import { useUsers } from '../lib/users'
+} from "@cnotes/shared"
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
+import { useEffect, useMemo, useRef, useState } from "react"
+import { Editor } from "../components/Editor"
+import { pageTitle } from "../components/PageLink"
+import { Button, formatRelative } from "../components/ui"
+import { useUser } from "../lib/auth"
+import { useDoc, useProviderSynced } from "../lib/useDoc"
+import { useCreatePage } from "../lib/useCreatePage"
+import { useUsers } from "../lib/users"
 import {
   movePage,
   setPinned,
@@ -21,11 +21,11 @@ import {
   usePages,
   usePinned,
   useWorkspaceReady,
-} from '../lib/workspace'
+} from "../lib/workspace"
 
-export const Route = createFileRoute('/p/$pageId')({
+export const Route = createFileRoute("/p/$pageId")({
   validateSearch: (search: Record<string, unknown>): { new?: boolean } =>
-    search.new === true || search.new === 'true' ? { new: true } : {},
+    search.new === true || search.new === "true" ? { new: true } : {},
   component: PageScreen,
 })
 
@@ -77,7 +77,7 @@ function PageView({ page, pages, isNew }: { page: PageMeta; pages: PageMeta[]; i
   useEffect(() => {
     const el = titleRef.current
     if (!el) return
-    el.style.height = 'auto'
+    el.style.height = "auto"
     el.style.height = `${el.scrollHeight}px`
   }, [page.title])
 
@@ -117,12 +117,12 @@ function PageView({ page, pages, isNew }: { page: PageMeta; pages: PageMeta[]; i
           value={page.title}
           placeholder="Untitled"
           onChange={(e) =>
-            updatePage(page.id, user.id, { title: e.target.value.replace(/\n/g, ' ') })
+            updatePage(page.id, user.id, { title: e.target.value.replace(/\n/g, " ") })
           }
           onKeyDown={(e) => {
-            if (e.key === 'Enter') {
+            if (e.key === "Enter") {
               e.preventDefault()
-              ;(document.querySelector('.cnotes-editor') as HTMLElement | null)?.focus()
+              ;(document.querySelector(".cnotes-editor") as HTMLElement | null)?.focus()
             }
           }}
           className="min-w-0 flex-1 resize-none overflow-hidden bg-transparent text-2xl font-semibold outline-none placeholder:text-stone-400"
@@ -148,7 +148,7 @@ function PageView({ page, pages, isNew }: { page: PageMeta; pages: PageMeta[]; i
               onClick={() => setMenuOpen(false)}
             >
               <MenuItem onClick={() => setPinned(page.id, !pinned)}>
-                {pinned ? 'Unpin from Home' : 'Pin to Home'}
+                {pinned ? "Unpin from Home" : "Pin to Home"}
               </MenuItem>
               <MenuItem onClick={() => createPage(page.id)}>Add subpage</MenuItem>
               <MenuItem onClick={() => setMoving(true)}>Move…</MenuItem>
@@ -161,7 +161,7 @@ function PageView({ page, pages, isNew }: { page: PageMeta; pages: PageMeta[]; i
                   onClick={() => {
                     updatePage(page.id, user.id, { archived: true })
                     setPinned(page.id, false)
-                    void navigate({ to: '/pages' })
+                    void navigate({ to: "/pages" })
                   }}
                 >
                   Archive
@@ -181,7 +181,7 @@ function PageView({ page, pages, isNew }: { page: PageMeta; pages: PageMeta[]; i
         {page.updatedAt > 0 && (
           <>
             Edited {formatRelative(page.updatedAt)}
-            {editedBy ? ` by ${editedBy}` : ''}
+            {editedBy ? ` by ${editedBy}` : ""}
           </>
         )}
       </p>
@@ -241,9 +241,9 @@ function MoveDialog({
   const user = useUser()
   const options = pages
     .filter((p) => !p.archived && !isSelfOrDescendant(pages, page.id, p.id))
-    .map((p) => ({ id: p.id, label: pagePath(pages, p.id).map(pageTitle).join(' / ') }))
+    .map((p) => ({ id: p.id, label: pagePath(pages, p.id).map(pageTitle).join(" / ") }))
     .sort((a, b) => a.label.localeCompare(b.label))
-  const [target, setTarget] = useState(page.parentId ?? '')
+  const [target, setTarget] = useState(page.parentId ?? "")
   return (
     <div className="space-y-2 rounded-xl border border-stone-200 bg-white p-3 dark:border-stone-700 dark:bg-stone-800">
       <label className="block text-sm font-medium" htmlFor="move-target">

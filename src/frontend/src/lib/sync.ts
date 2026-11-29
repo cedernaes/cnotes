@@ -1,9 +1,9 @@
 // Owns the Yjs documents on this device: one WebSocket to the server shared
 // by all documents, and an IndexedDB copy of each document for offline use.
-import { HocuspocusProvider, HocuspocusProviderWebsocket } from '@hocuspocus/provider'
-import { WORKSPACE_DOC } from '@cnotes/shared'
-import { IndexeddbPersistence } from 'y-indexeddb'
-import * as Y from 'yjs'
+import { HocuspocusProvider, HocuspocusProviderWebsocket } from "@hocuspocus/provider"
+import { WORKSPACE_DOC } from "@cnotes/shared"
+import { IndexeddbPersistence } from "y-indexeddb"
+import * as Y from "yjs"
 
 export interface DocHandle {
   name: string
@@ -15,23 +15,23 @@ export interface DocHandle {
 }
 
 export interface SyncStatus {
-  connection: 'connecting' | 'connected' | 'disconnected'
+  connection: "connecting" | "connected" | "disconnected"
   /** Local changes not yet confirmed by the server. */
   unsynced: number
 }
 
-const DB_PREFIX = 'cnotes:'
+const DB_PREFIX = "cnotes:"
 
 class SyncManager {
   private socket: HocuspocusProviderWebsocket | null = null
   private handles = new Map<string, { handle: DocHandle; refs: number }>()
   private listeners = new Set<() => void>()
-  private status: SyncStatus = { connection: 'connecting', unsynced: 0 }
+  private status: SyncStatus = { connection: "connecting", unsynced: 0 }
   onSessionEnded: (() => void) | null = null
 
   private ensureSocket(): HocuspocusProviderWebsocket {
     if (!this.socket) {
-      const url = `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/sync`
+      const url = `${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/sync`
       this.socket = new HocuspocusProviderWebsocket({
         url,
         // Reconnect quickly when the network comes back, back off when it doesn't.
@@ -39,12 +39,12 @@ class SyncManager {
         factor: 1.5,
         maxDelay: 15000,
         onStatus: ({ status }) =>
-          this.setStatus({ connection: status as SyncStatus['connection'] }),
+          this.setStatus({ connection: status as SyncStatus["connection"] }),
         onClose: ({ event }) => {
           if (event?.code === 4401) this.onSessionEnded?.()
         },
       })
-      window.addEventListener('online', () => void this.socket?.connect())
+      window.addEventListener("online", () => void this.socket?.connect())
     }
     return this.socket
   }
@@ -68,7 +68,7 @@ class SyncManager {
     provider.attach()
     const localReady = new Promise<void>((resolve) => {
       if (persistence.synced) resolve()
-      else persistence.once('synced', () => resolve())
+      else persistence.once("synced", () => resolve())
     })
     const handle: DocHandle = { name, doc, provider, persistence, localReady }
     this.handles.set(name, { handle, refs: 1 })
@@ -128,7 +128,7 @@ class SyncManager {
             }),
         ),
     )
-    this.setStatus({ connection: 'connecting', unsynced: 0 })
+    this.setStatus({ connection: "connecting", unsynced: 0 })
   }
 
   subscribe = (fn: () => void) => {

@@ -1,13 +1,13 @@
-import type { SearchHit, SearchResponse } from '@cnotes/shared'
-import { createFileRoute, Link } from '@tanstack/react-router'
-import { useEffect, useMemo, useState } from 'react'
-import { pageTitle } from '../components/PageLink'
-import { api } from '../lib/api'
-import { usePages } from '../lib/workspace'
+import type { SearchHit, SearchResponse } from "@cnotes/shared"
+import { createFileRoute, Link } from "@tanstack/react-router"
+import { useEffect, useMemo, useState } from "react"
+import { pageTitle } from "../components/PageLink"
+import { api } from "../lib/api"
+import { usePages } from "../lib/workspace"
 
-export const Route = createFileRoute('/search')({
+export const Route = createFileRoute("/search")({
   validateSearch: (s: Record<string, unknown>): { q?: string } =>
-    typeof s.q === 'string' ? { q: s.q } : {},
+    typeof s.q === "string" ? { q: s.q } : {},
   component: Search,
 })
 
@@ -20,14 +20,14 @@ function Snippet({ text }: { text: string }) {
   let last = 0
   for (const m of text.matchAll(HL)) {
     parts.push(text.slice(last, m.index))
-    parts.push({ mark: m[1] ?? '' })
+    parts.push({ mark: m[1] ?? "" })
     last = m.index! + m[0].length
   }
   parts.push(text.slice(last))
   return (
     <span className="line-clamp-2 text-sm text-stone-600 dark:text-stone-400">
       {parts.map((p, i) =>
-        typeof p === 'string' ? (
+        typeof p === "string" ? (
           p
         ) : (
           <mark key={i} className="rounded bg-amber-200 px-0.5 text-inherit dark:bg-amber-700">
@@ -40,11 +40,11 @@ function Snippet({ text }: { text: string }) {
 }
 
 function fold(s: string): string {
-  return s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+  return s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase()
 }
 
 function Search() {
-  const { q: initial = '' } = Route.useSearch()
+  const { q: initial = "" } = Route.useSearch()
   const navigate = Route.useNavigate()
   const [q, setQ] = useState(initial)
   const [hits, setHits] = useState<SearchHit[] | null>(null)

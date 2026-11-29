@@ -1,35 +1,35 @@
-import js from '@eslint/js'
-import reactHooks from 'eslint-plugin-react-hooks'
-import globals from 'globals'
-import tseslint from 'typescript-eslint'
+import js from "@eslint/js"
+import reactHooks from "eslint-plugin-react-hooks"
+import globals from "globals"
+import tseslint from "typescript-eslint"
 
 export default tseslint.config(
   {
     ignores: [
-      '**/dist/**',
-      '**/.output/**',
-      '**/.tanstack/**',
-      '**/routeTree.gen.ts',
-      '**/dev-dist/**',
+      "**/dist/**",
+      "**/.output/**",
+      "**/.tanstack/**",
+      "**/routeTree.gen.ts",
+      "**/dev-dist/**",
     ],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
     files: [
-      'src/backend/**/*.{ts,js}',
-      'src/frontend/scripts/**/*.js',
-      'src/frontend/*.ts',
-      'packages/**/*.ts',
-      '*.js',
-      '*.ts',
+      "src/backend/**/*.{ts,js}",
+      "src/frontend/scripts/**/*.js",
+      "src/frontend/*.ts",
+      "packages/**/*.ts",
+      "*.js",
+      "*.ts",
     ],
     languageOptions: { globals: globals.node },
   },
   {
-    files: ['src/frontend/**/*.{ts,tsx}'],
+    files: ["src/frontend/**/*.{ts,tsx}"],
     languageOptions: { globals: globals.browser },
-    plugins: { 'react-hooks': reactHooks },
+    plugins: { "react-hooks": reactHooks },
     rules: reactHooks.configs.recommended.rules,
   },
 )

@@ -1,6 +1,6 @@
 // Exports everything as Markdown files plus attachments in a zip, so the
 // household can always take its data elsewhere.
-import fs from 'node:fs'
+import fs from "node:fs"
 import {
   buildTree,
   CONTENT_FIELD,
@@ -9,18 +9,18 @@ import {
   pageDocName,
   WORKSPACE_DOC,
   type TreeNode,
-} from '@cnotes/shared'
-import { zipSync, type Zippable } from 'fflate'
-import type * as Y from 'yjs'
-import type { FileStore } from './files'
+} from "@cnotes/shared"
+import { zipSync, type Zippable } from "fflate"
+import type * as Y from "yjs"
+import type { FileStore } from "./files"
 
 export function exportFilename(title: string): string {
   const name = title
     // eslint-disable-next-line no-control-regex
-    .replace(/[\u0000-\u001f\u007f<>:"/\\|?*]/g, '_')
-    .replace(/\s+/g, ' ')
+    .replace(/[\u0000-\u001f\u007f<>:"/\\|?*]/g, "_")
+    .replace(/\s+/g, " ")
     .trim()
-  return (name || 'Untitled').slice(0, 100)
+  return (name || "Untitled").slice(0, 100)
 }
 
 export function buildExport(loadDoc: (name: string) => Y.Doc | null, files: FileStore): Uint8Array {
@@ -43,8 +43,8 @@ export function buildExport(loadDoc: (name: string) => Y.Doc | null, files: File
         base = `${exportFilename(node.page.title)} (${i})`
       used.add(base.toLowerCase())
 
-      const depth = dir ? dir.split('/').length : 0
-      const up = '../'.repeat(depth)
+      const depth = dir ? dir.split("/").length : 0
+      const up = "../".repeat(depth)
       const doc = loadDoc(pageDocName(node.page.id))
       const body = doc
         ? contentToMarkdown(doc.getXmlFragment(CONTENT_FIELD), {
@@ -54,21 +54,21 @@ export function buildExport(loadDoc: (name: string) => Y.Doc | null, files: File
               return p ? up + p : null
             },
           })
-        : ''
+        : ""
       const header = node.page.archived
         ? `# ${node.page.title}\n\n_Archived_\n\n`
         : `# ${node.page.title}\n\n`
-      zip[`${dir ? dir + '/' : ''}${base}.md`] = new TextEncoder().encode(header + body)
-      if (node.children.length) writeLevel(node.children, `${dir ? dir + '/' : ''}${base}`)
+      zip[`${dir ? dir + "/" : ""}${base}.md`] = new TextEncoder().encode(header + body)
+      if (node.children.length) writeLevel(node.children, `${dir ? dir + "/" : ""}${base}`)
     }
   }
-  writeLevel(buildTree(pages, true), '')
+  writeLevel(buildTree(pages, true), "")
 
   for (const id of usedAttachments) {
     const a = attachments.get(id)!
     if (fs.existsSync(a.path)) zip[attachmentPath(id)!] = [fs.readFileSync(a.path), { level: 0 }]
   }
-  if (Object.keys(zip).length === 0) zip['README.md'] = new TextEncoder().encode('No pages yet.\n')
+  if (Object.keys(zip).length === 0) zip["README.md"] = new TextEncoder().encode("No pages yet.\n")
   return zipSync(zip, { level: 6 })
 }
 

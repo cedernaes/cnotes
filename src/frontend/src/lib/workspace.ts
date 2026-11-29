@@ -6,12 +6,12 @@ import {
   pinnedMap,
   WORKSPACE_DOC,
   type PageMeta,
-} from '@cnotes/shared'
-import { generateKeyBetween } from 'fractional-indexing'
-import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
-import * as Y from 'yjs'
-import { newId } from './ids'
-import { sync, type DocHandle } from './sync'
+} from "@cnotes/shared"
+import { generateKeyBetween } from "fractional-indexing"
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react"
+import * as Y from "yjs"
+import { newId } from "./ids"
+import { sync, type DocHandle } from "./sync"
 
 let workspace: DocHandle | null = null
 
@@ -31,8 +31,8 @@ function useWorkspaceValue<T>(read: (doc: Y.Doc) => T): T {
   const [version, setVersion] = useState(0)
   useEffect(() => {
     const bump = () => setVersion((v) => v + 1)
-    doc.on('update', bump)
-    return () => doc.off('update', bump)
+    doc.on("update", bump)
+    return () => doc.off("update", bump)
   }, [doc])
   // eslint-disable-next-line react-hooks/exhaustive-deps
   return useMemo(() => read(doc), [doc, version])
@@ -54,10 +54,10 @@ export function useWorkspaceReady(): boolean {
     let alive = true
     void localReady.then(() => alive && setReady(true))
     const onSynced = () => setReady(true)
-    provider.on('synced', onSynced)
+    provider.on("synced", onSynced)
     return () => {
       alive = false
-      provider.off('synced', onSynced)
+      provider.off("synced", onSynced)
     }
   }, [localReady, provider])
   return ready
@@ -85,15 +85,15 @@ export function createPage(opts: {
   doc.transact(() => {
     const e = new Y.Map<unknown>()
     pagesMap(doc).set(id, e)
-    e.set('title', opts.title ?? '')
-    e.set('parentId', opts.parentId)
-    e.set('order', generateKeyBetween(lastSiblingOrder(doc, opts.parentId), null))
-    e.set('archived', false)
-    e.set('createdAt', now)
-    e.set('createdBy', opts.userId)
-    e.set('updatedAt', now)
-    e.set('updatedBy', opts.userId)
-    e.set('openTasks', 0)
+    e.set("title", opts.title ?? "")
+    e.set("parentId", opts.parentId)
+    e.set("order", generateKeyBetween(lastSiblingOrder(doc, opts.parentId), null))
+    e.set("archived", false)
+    e.set("createdAt", now)
+    e.set("createdBy", opts.userId)
+    e.set("updatedAt", now)
+    e.set("updatedBy", opts.userId)
+    e.set("openTasks", 0)
   })
   return id
 }
@@ -101,7 +101,7 @@ export function createPage(opts: {
 export function updatePage(
   id: string,
   userId: string,
-  patch: Partial<Pick<PageMeta, 'title' | 'archived' | 'openTasks'>>,
+  patch: Partial<Pick<PageMeta, "title" | "archived" | "openTasks">>,
 ) {
   const { doc } = getWorkspace()
   const e = entry(doc, id)
@@ -109,8 +109,8 @@ export function updatePage(
   doc.transact(() => {
     for (const [k, v] of Object.entries(patch)) if (e.get(k) !== v) e.set(k, v)
     if (patch.title !== undefined || patch.archived !== undefined) {
-      e.set('updatedAt', Date.now())
-      e.set('updatedBy', userId)
+      e.set("updatedAt", Date.now())
+      e.set("updatedBy", userId)
     }
   })
 }
@@ -121,8 +121,8 @@ export function touchPage(id: string, userId: string) {
   const e = entry(doc, id)
   if (!e) return
   doc.transact(() => {
-    e.set('updatedAt', Date.now())
-    e.set('updatedBy', userId)
+    e.set("updatedAt", Date.now())
+    e.set("updatedBy", userId)
   })
 }
 
@@ -131,10 +131,10 @@ export function movePage(id: string, parentId: string | null, userId: string) {
   const e = entry(doc, id)
   if (!e || id === parentId) return
   doc.transact(() => {
-    e.set('parentId', parentId)
-    e.set('order', generateKeyBetween(lastSiblingOrder(doc, parentId), null))
-    e.set('updatedAt', Date.now())
-    e.set('updatedBy', userId)
+    e.set("parentId", parentId)
+    e.set("order", generateKeyBetween(lastSiblingOrder(doc, parentId), null))
+    e.set("updatedAt", Date.now())
+    e.set("updatedBy", userId)
   })
 }
 
