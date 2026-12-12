@@ -1,7 +1,7 @@
 import path from "node:path"
 import { expect, test } from "@playwright/test"
 import { unzipSync } from "fflate"
-import { newPage, signedInPage, STATE, unique, waitForSynced } from "./helpers"
+import { newPage, resizeViewport, signedInPage, STATE, unique, waitForSynced } from "./helpers"
 
 test.use({ storageState: STATE.sara })
 
@@ -74,6 +74,33 @@ test("Markdown shortcuts, subpages, move and archive", async ({ page }) => {
   await expect(page.getByTestId("page-tree").getByRole("link", { name: child })).toHaveCount(0)
   await page.getByRole("button", { name: /Show archived/ }).click()
   await expect(page.getByRole("link", { name: child })).toBeVisible()
+})
+
+test("closing the on-screen keyboard hides the cursor", async ({ page }) => {
+  await newPage(page, unique("Keyboard"))
+  const editor = page.getByTestId("editor")
+  await editor.click()
+  await page.keyboard.type("First line")
+  await page.keyboard.press("Enter")
+  await page.keyboard.type("Second line")
+
+  // The keyboard shrinks the viewport while it's open. A browser toolbar showing doesn't count.
+  const { height } = page.viewportSize()!
+  await resizeViewport(page, height - 56)
+  await resizeViewport(page, height)
+  await resizeViewport(page, height - 300)
+  await expect(editor).toBeFocused()
+  await resizeViewport(page, height)
+  await expect(editor).not.toBeFocused()
+  expect(await page.evaluate(() => window.getSelection()?.rangeCount)).toBe(0)
+
+  // Tapping the editor again puts the cursor where you tap.
+  await editor
+    .locator("p")
+    .first()
+    .tap({ position: { x: 2, y: 8 } })
+  await page.keyboard.type("X")
+  await expect(editor.locator("p").first()).toHaveText("XFirst line")
 })
 
 test("photos inline and file attachments", async ({ page }) => {

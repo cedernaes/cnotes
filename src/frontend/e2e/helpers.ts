@@ -44,3 +44,24 @@ export async function waitForSynced(page: Page) {
     timeout: 15_000,
   })
 }
+
+/**
+ * Sets the viewport's height and waits until the page has seen it. The page gets one resize event
+ * per frame, so a quick shrink and grow could otherwise pass without the page seeing either.
+ */
+export async function resizeViewport(page: Page, height: number) {
+  const resized = await page.evaluateHandle((height) => {
+    const vv = window.visualViewport!
+    return {
+      seen: new Promise<void>((resolve) => {
+        vv.addEventListener("resize", function onResize() {
+          if (Math.round(vv.height * vv.scale) !== height) return
+          vv.removeEventListener("resize", onResize)
+          resolve()
+        })
+      }),
+    }
+  }, height)
+  await page.setViewportSize({ width: page.viewportSize()!.width, height })
+  await resized.evaluate((r) => r.seen)
+}
