@@ -13,6 +13,7 @@ import { LoginScreen, SetupScreen } from "../components/AuthScreens"
 import { SyncIndicator } from "../components/SyncIndicator"
 import { UpdatePrompt } from "../components/UpdatePrompt"
 import { AuthProvider, useAuth } from "../lib/auth"
+import { useBlurOnKeyboardClose } from "../lib/keyboard"
 import { sync } from "../lib/sync"
 import { usePinned } from "../lib/workspace"
 import { pageDocName } from "@cnotes/shared"
@@ -88,6 +89,7 @@ function KeepPinnedOffline() {
 }
 
 function AppLayout() {
+  useBlurOnKeyboardClose()
   useEffect(() => {
     // Warn before closing the tab with changes the server hasn't confirmed yet.
     const onBeforeUnload = (e: BeforeUnloadEvent) => {
