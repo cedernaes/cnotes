@@ -8,6 +8,7 @@ import { Placeholder } from "@tiptap/extensions"
 import { Markdown } from "@tiptap/markdown"
 import StarterKit from "@tiptap/starter-kit"
 import type { DocHandle } from "../lib/sync"
+import { ListAutocapitalize } from "./listAutocapitalize"
 import { formatBytes } from "./ui"
 
 /** A downloadable file (PDF manual, receipt…) shown as a chip in the text. */
@@ -53,6 +54,7 @@ export function editorExtensions(handle: DocHandle, user: { name: string; color:
     }),
     TaskList,
     TaskItem.configure({ nested: true }),
+    ListAutocapitalize,
     Image.configure({ inline: false, allowBase64: false }),
     FileAttachment,
     Placeholder.configure({ placeholder: 'Write something, or type "[ ] " for a checklist…' }),
