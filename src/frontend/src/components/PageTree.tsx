@@ -5,12 +5,36 @@ import { useCreatePage } from "../lib/useCreatePage"
 import { OpenTasks, PageIcon, pageTitle } from "./PageLink"
 
 /** The page hierarchy with foldable levels. Highlights `currentId`. */
-export function PageTree({ nodes, currentId }: { nodes: TreeNode[]; currentId?: string }) {
+export function PageTree({
+  nodes,
+  currentId,
+  draftId,
+}: {
+  nodes: TreeNode[]
+  currentId?: string
+  /** A new page that isn't saved yet. It's always the open one, so it's no link. */
+  draftId?: string
+}) {
   const collapsed = useCollapsed()
   const createPage = useCreatePage()
   return (
     <ul>
       {nodes.map(({ page, children }) => {
+        if (page.id === draftId) {
+          return (
+            <li
+              key={page.id}
+              data-current
+              aria-current="page"
+              className="flex min-h-11 items-center gap-2 rounded-lg bg-selected pl-8 text-muted italic lg:min-h-9"
+            >
+              <span aria-hidden className="flex w-5 shrink-0 justify-center">
+                <PageIcon page={page} />
+              </span>
+              <span className="truncate">Unsaved page</span>
+            </li>
+          )
+        }
         const title = pageTitle(page)
         const current = page.id === currentId
         const open = !collapsed.has(page.id)
@@ -70,7 +94,7 @@ export function PageTree({ nodes, currentId }: { nodes: TreeNode[]; currentId?: 
             </div>
             {children.length > 0 && open && (
               <div className="ml-4 border-l pl-1 border-line">
-                <PageTree nodes={children} currentId={currentId} />
+                <PageTree nodes={children} currentId={currentId} draftId={draftId} />
               </div>
             )}
           </li>

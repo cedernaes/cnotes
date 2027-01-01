@@ -162,6 +162,126 @@ test("Markdown shortcuts, subpages, move and archive", async ({ page }) => {
   await expect(tree.getByRole("link", { name: child })).toBeVisible()
 })
 
+test("a new page is saved once it has a name", async ({ page, browser }, info) => {
+  // Alex sees what has been saved.
+  const alex = await signedInPage(browser, "alex", info.project.name)
+  await alex.page.goto("/pages")
+  const tree = alex.page.getByRole("navigation", { name: "All pages" })
+  const parent = unique("Travel")
+  await newPage(page, parent)
+  await expect(tree.getByRole("link", { name: parent })).toBeVisible()
+
+  await page.getByRole("button", { name: "Page actions" }).click()
+  await page.getByRole("menuitem", { name: "Add subpage" }).click()
+  const title = page.getByLabel("Page title")
+  await expect(title).toHaveValue("")
+  await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toContainText(parent)
+  const draftId = new URL(page.url()).pathname.split("/").pop()!
+  await page.getByTestId("editor").click()
+  await page.keyboard.type("[ ] Passports")
+  await expect(page.getByText("Not saved yet.")).toBeVisible()
+  await expect(page.getByRole("button", { name: "Page actions" })).toHaveCount(0)
+  await waitForSynced(page)
+  await expect(tree.locator(`a[href*="${draftId}"]`)).toHaveCount(0)
+
+  const name = unique("Packing")
+  await title.fill(name)
+  await expect(page.getByText("Not saved yet.")).toHaveCount(0)
+  await expect(page).toHaveURL(new RegExp(`/p/${draftId}$`))
+  await expect(title).toBeFocused()
+  await waitForSynced(page)
+  const link = tree.getByRole("listitem").filter({ hasText: parent }).getByRole("link", { name })
+  await expect(link).toContainText("1")
+  await link.click()
+  await expect(alex.page.getByTestId("editor")).toContainText("Passports")
+  await alex.context.close()
+})
+
+test("the left panel shows where a new page will end up", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  const overview = page.getByRole("navigation", { name: "Page overview" })
+  const parent = unique("Garden")
+  await page.goto("/")
+  await page.getByRole("button", { name: "+ New page" }).click()
+  const unsaved = overview.getByText("Unsaved page")
+  await expect(unsaved).toBeVisible()
+  await page.getByLabel("Page title").fill(parent)
+  await expect(unsaved).toHaveCount(0)
+
+  await overview.getByRole("link", { name: parent }).hover()
+  await overview.getByRole("button", { name: `Add subpage to ${parent}` }).click()
+  const branch = overview.getByRole("listitem").filter({ hasText: parent })
+  await expect(branch.getByRole("listitem")).toHaveText(["Unsaved page"])
+  await expect(branch.getByRole("listitem")).toHaveAttribute("aria-current", "page")
+
+  // It turns into the real page, in the same place.
+  const child = unique("Seeds")
+  await page.getByLabel("Page title").fill(child)
+  await expect(branch.getByRole("listitem")).toHaveText([child])
+
+  // Leaving it empty takes it away.
+  await overview.getByRole("button", { name: `Add subpage to ${parent}` }).click()
+  await expect(branch.getByRole("listitem")).toHaveText([child, "Unsaved page"])
+  await overview.getByRole("link", { name: "Home", exact: true }).click()
+  await expect(unsaved).toHaveCount(0)
+})
+
+test("leaving a new page without a name or content saves nothing", async ({ page }) => {
+  const other = unique("Other page")
+  await newPage(page, other)
+  await page.goto("/")
+  await page.getByRole("button", { name: "New page" }).click()
+  await expect(page.getByLabel("Page title")).toBeFocused()
+  const draftId = new URL(page.url()).pathname.split("/").pop()!
+  const tree = await openOverview(page)
+  await expect(page).toHaveURL(/\/pages$/)
+  await expect(tree.getByRole("link", { name: other })).toBeVisible()
+  await expect(tree.locator(`a[href*="${draftId}"]`)).toHaveCount(0)
+})
+
+test("leaving a new page with content asks for a name", async ({ page }) => {
+  const tree = page.getByRole("navigation", { name: "All pages" })
+  const dialog = page.getByRole("dialog", { name: "This page isn’t saved" })
+  const start = async (text: string) => {
+    await page.goto("/pages")
+    await page.getByRole("button", { name: "New page" }).click()
+    await page.getByTestId("editor").click()
+    await page.keyboard.type(text)
+    await stopTyping(page)
+  }
+
+  // Keep editing, also after going back in the browser.
+  await start("Oats")
+  const url = page.url()
+  await page.getByRole("link", { name: "Pages", exact: true }).click()
+  await dialog.getByRole("button", { name: "Keep editing" }).click()
+  await expect(dialog).toHaveCount(0)
+  await page.goBack()
+  await expect(dialog).toBeVisible()
+  await page.keyboard.press("Escape")
+  await expect(dialog).toHaveCount(0)
+  await expect(page).toHaveURL(url)
+  await expect(page.getByTestId("editor")).toHaveText("Oats")
+
+  // Save, and continue to where you were going.
+  await page.getByRole("link", { name: "Pages", exact: true }).click()
+  await expect(dialog.getByRole("button", { name: "Save" })).toBeDisabled()
+  const name = unique("Breakfast")
+  await dialog.getByLabel("Give it a name to save it").fill(name)
+  await dialog.getByRole("button", { name: "Save" }).click()
+  await expect(page).toHaveURL(/\/pages$/)
+  await tree.getByRole("link", { name }).click()
+  await expect(page.getByTestId("editor")).toHaveText("Oats")
+
+  // Discard.
+  await start("Nothing important")
+  const draftId = new URL(page.url()).pathname.split("/").pop()!
+  await page.getByRole("link", { name: "Pages", exact: true }).click()
+  await dialog.getByRole("button", { name: "Discard" }).click()
+  await expect(tree.getByRole("link", { name })).toBeVisible()
+  await expect(tree.locator(`a[href*="${draftId}"]`)).toHaveCount(0)
+})
+
 test("page icon: search, pick, show everywhere and remove", async ({ page }) => {
   const title = unique("Kitchen")
   await newPage(page, title)

@@ -1,12 +1,16 @@
 import {
+  attachmentIds,
   compareSiblings,
   CONTENT_FIELD,
+  contentToText,
+  countTasks,
+  isPageId,
   isSelfOrDescendant,
   pageDocName,
   pagePath,
   type PageMeta,
 } from "@cnotes/shared"
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
+import { createFileRoute, Link, useBlocker, useNavigate } from "@tanstack/react-router"
 import { Pin } from "lucide-react"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { Breadcrumb } from "../components/Breadcrumb"
@@ -14,12 +18,16 @@ import { Editor } from "../components/Editor"
 import { IconPicker } from "../components/IconPicker"
 import { pageTitle } from "../components/PageLink"
 import { Button, formatRelative } from "../components/ui"
+import { UnsavedPageDialog } from "../components/UnsavedPageDialog"
 import { useUser } from "../lib/auth"
+import { useDraft } from "../lib/draft"
 import { useMarkOpened } from "../lib/opened"
+import { sync } from "../lib/sync"
 import { useDoc, useProviderSynced } from "../lib/useDoc"
 import { useCreatePage } from "../lib/useCreatePage"
 import { useUsers } from "../lib/users"
 import {
+  createPage as savePage,
   movePage,
   setPinned,
   updatePage,
@@ -29,8 +37,15 @@ import {
 } from "../lib/workspace"
 
 export const Route = createFileRoute("/p/$pageId")({
-  validateSearch: (search: Record<string, unknown>): { new?: boolean } =>
-    search.new === true || search.new === "true" ? { new: true } : {},
+  validateSearch: (search: Record<string, unknown>): { new?: boolean; parent?: string } =>
+    search.new === true || search.new === "true"
+      ? {
+          new: true,
+          ...(typeof search.parent === "string" && isPageId(search.parent)
+            ? { parent: search.parent }
+            : {}),
+        }
+      : {},
   component: PageScreen,
 })
 
@@ -39,7 +54,8 @@ function PageScreen() {
   const { new: isNew } = Route.useSearch()
   const pages = usePages()
   const ready = useWorkspaceReady()
-  const page = pages.find((p) => p.id === pageId)
+  const draft = useDraft(pages)
+  const page = pages.find((p) => p.id === pageId) ?? draft
 
   if (!page) {
     return ready ? (
@@ -51,14 +67,27 @@ function PageScreen() {
       </div>
     ) : null
   }
-  return <PageView key={pageId} page={page} pages={pages} isNew={!!isNew} />
+  return <PageView key={pageId} page={page} pages={pages} isNew={!!isNew} draft={page === draft} />
 }
 
-function PageView({ page, pages, isNew }: { page: PageMeta; pages: PageMeta[]; isNew: boolean }) {
+function PageView({
+  page: savedPage,
+  pages,
+  isNew,
+  draft,
+}: {
+  page: PageMeta
+  pages: PageMeta[]
+  isNew: boolean
+  /** A new page without a name yet. It isn't in the workspace and never leaves this screen. */
+  draft: boolean
+}) {
   const user = useUser()
+  const [draftIcon, setDraftIcon] = useState("")
+  const page = draft ? { ...savedPage, icon: draftIcon } : savedPage
   const users = useUsers()
   useMarkOpened(user.id, page)
-  const handle = useDoc(pageDocName(page.id))
+  const handle = useDoc(pageDocName(page.id), draft)
   const synced = useProviderSynced(handle)
   const pinned = usePinned().includes(page.id)
   const createPage = useCreatePage()
@@ -68,7 +97,15 @@ function PageView({ page, pages, isNew }: { page: PageMeta; pages: PageMeta[]; i
   const [notDownloaded, setNotDownloaded] = useState(false)
   const titleRef = useRef<HTMLTextAreaElement>(null)
 
-  const path = useMemo(() => pagePath(pages, page.id).slice(0, -1), [pages, page.id])
+  const path = useMemo(
+    () =>
+      draft
+        ? page.parentId
+          ? pagePath(pages, page.parentId)
+          : []
+        : pagePath(pages, page.id).slice(0, -1),
+    [pages, page.id, page.parentId, draft],
+  )
   const subpages = useMemo(
     () => pages.filter((p) => p.parentId === page.id && !p.archived).sort(compareSiblings),
     [pages, page.id],
@@ -94,27 +131,75 @@ function PageView({ page, pages, isNew }: { page: PageMeta; pages: PageMeta[]; i
     void handle.localReady.then(() => {
       if (!alive) return
       const empty = handle.doc.getXmlFragment(CONTENT_FIELD).length === 0
-      setNotDownloaded(empty && !handle.provider.isSynced && !navigator.onLine)
+      setNotDownloaded(!draft && empty && !handle.provider.isSynced && !navigator.onLine)
     })
     return () => {
       alive = false
     }
-  }, [handle, synced])
+  }, [handle, synced, draft])
+
+  /** Adds a draft to the workspace, for everyone to see. */
+  function saveDraft(title: string) {
+    savePage(page.id, user.id, {
+      title,
+      icon: page.icon,
+      parentId: page.parentId,
+      openTasks: handle ? countTasks(handle.doc.getXmlFragment(CONTENT_FIELD)).open : 0,
+    })
+    sync.publish(pageDocName(page.id))
+  }
+
+  function onTitleChange(title: string) {
+    if (!draft) return updatePage(page.id, user.id, { title })
+    if (!title.trim()) return
+    saveDraft(title)
+    // The address no longer has to say that this is a new page, and where it goes.
+    void navigate({
+      to: "/p/$pageId",
+      params: { pageId: page.id },
+      search: {},
+      replace: true,
+      resetScroll: false,
+    })
+  }
+
+  const hasUnsavedContent = () => {
+    const content = handle?.doc.getXmlFragment(CONTENT_FIELD)
+    return draft && !!content && (!!contentToText(content) || attachmentIds(content).length > 0)
+  }
+  const leaving = useBlocker({
+    shouldBlockFn: ({ current, next }) => current.pathname !== next.pathname && hasUnsavedContent(),
+    enableBeforeUnload: hasUnsavedContent,
+    withResolver: true,
+  })
 
   return (
     <article className="space-y-2">
+      {leaving.status === "blocked" && (
+        <UnsavedPageDialog
+          onSave={(title) => {
+            saveDraft(title)
+            leaving.proceed()
+          }}
+          onDiscard={leaving.proceed}
+          onStay={leaving.reset}
+        />
+      )}
       <Breadcrumb path={path} page={page} subpages={subpages} />
       <div className="flex items-start gap-2">
-        <IconPicker page={page} onChange={(patch) => updatePage(page.id, user.id, patch)} />
+        <IconPicker
+          page={page}
+          onChange={(patch) =>
+            draft ? setDraftIcon(patch.icon ?? "") : updatePage(page.id, user.id, patch)
+          }
+        />
         <textarea
           ref={titleRef}
           aria-label="Page title"
           rows={1}
           value={page.title}
           placeholder="Untitled"
-          onChange={(e) =>
-            updatePage(page.id, user.id, { title: e.target.value.replace(/\n/g, " ") })
-          }
+          onChange={(e) => onTitleChange(e.target.value.replace(/\n/g, " "))}
           onKeyDown={(e) => {
             if (e.key === "Enter") {
               e.preventDefault()
@@ -123,49 +208,51 @@ function PageView({ page, pages, isNew }: { page: PageMeta; pages: PageMeta[]; i
           }}
           className="min-w-0 flex-1 resize-none overflow-hidden bg-transparent pt-1 text-2xl font-semibold outline-none placeholder:text-muted"
         />
-        <div className="relative">
-          <Button
-            variant="ghost"
-            aria-label="Page actions"
-            aria-expanded={menuOpen}
-            onClick={() => setMenuOpen((v) => !v)}
-            className="px-3"
-          >
-            <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor" aria-hidden>
-              <circle cx="5" cy="12" r="1.8" />
-              <circle cx="12" cy="12" r="1.8" />
-              <circle cx="19" cy="12" r="1.8" />
-            </svg>
-          </Button>
-          {menuOpen && (
-            <div
-              role="menu"
-              className="absolute right-0 z-30 mt-1 w-56 overflow-hidden rounded-xl border py-1 shadow-lg border-line bg-surface"
-              onClick={() => setMenuOpen(false)}
+        {!draft && (
+          <div className="relative">
+            <Button
+              variant="ghost"
+              aria-label="Page actions"
+              aria-expanded={menuOpen}
+              onClick={() => setMenuOpen((v) => !v)}
+              className="px-3"
             >
-              <MenuItem onClick={() => setPinned(page.id, !pinned)}>
-                {pinned ? "Unpin from Home" : "Pin to Home"}
-              </MenuItem>
-              <MenuItem onClick={() => createPage(page.id)}>Add subpage</MenuItem>
-              <MenuItem onClick={() => setMoving(true)}>Move…</MenuItem>
-              {page.archived ? (
-                <MenuItem onClick={() => updatePage(page.id, user.id, { archived: false })}>
-                  Restore from archive
+              <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor" aria-hidden>
+                <circle cx="5" cy="12" r="1.8" />
+                <circle cx="12" cy="12" r="1.8" />
+                <circle cx="19" cy="12" r="1.8" />
+              </svg>
+            </Button>
+            {menuOpen && (
+              <div
+                role="menu"
+                className="absolute right-0 z-30 mt-1 w-56 overflow-hidden rounded-xl border py-1 shadow-lg border-line bg-surface"
+                onClick={() => setMenuOpen(false)}
+              >
+                <MenuItem onClick={() => setPinned(page.id, !pinned)}>
+                  {pinned ? "Unpin from Home" : "Pin to Home"}
                 </MenuItem>
-              ) : (
-                <MenuItem
-                  onClick={() => {
-                    updatePage(page.id, user.id, { archived: true })
-                    setPinned(page.id, false)
-                    void navigate({ to: "/" })
-                  }}
-                >
-                  Archive
-                </MenuItem>
-              )}
-            </div>
-          )}
-        </div>
+                <MenuItem onClick={() => createPage(page.id)}>Add subpage</MenuItem>
+                <MenuItem onClick={() => setMoving(true)}>Move…</MenuItem>
+                {page.archived ? (
+                  <MenuItem onClick={() => updatePage(page.id, user.id, { archived: false })}>
+                    Restore from archive
+                  </MenuItem>
+                ) : (
+                  <MenuItem
+                    onClick={() => {
+                      updatePage(page.id, user.id, { archived: true })
+                      setPinned(page.id, false)
+                      void navigate({ to: "/" })
+                    }}
+                  >
+                    Archive
+                  </MenuItem>
+                )}
+              </div>
+            )}
+          </div>
+        )}
       </div>
       <p className="text-xs text-muted">
         {page.archived && <span className="mr-2 rounded px-1.5 py-0.5 bg-selected">Archived</span>}
@@ -175,6 +262,7 @@ function PageView({ page, pages, isNew }: { page: PageMeta; pages: PageMeta[]; i
             Pinned
           </span>
         )}
+        {draft && "Not saved yet. Give the page a name to save it."}
         {page.updatedAt > 0 && (
           <>
             Edited {formatRelative(page.updatedAt)}

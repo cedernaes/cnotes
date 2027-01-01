@@ -52,6 +52,8 @@ WEB_ROOT=../frontend/dist/client pnpm start   # http://localhost:3000
 - Each **page document** holds the page content (`content`, a ProseMirror fragment written by TipTap).
 - Devices keep a copy of every opened document in IndexedDB and sync over `/sync` when online.
   Pinned pages are kept downloaded so lists work without signal.
+- A new page stays on the device that made it until it has a name. Only then is it added to the workspace
+  document and its content synced.
 - The server stores documents in SQLite and derives the `pages` table and the full-text index
   (`search_fts`, trigram tokenizer) from them. Those can always be rebuilt from the documents.
 - Photos and files are uploaded over HTTP, stored by content hash in `DATA_DIR/files`, and referenced

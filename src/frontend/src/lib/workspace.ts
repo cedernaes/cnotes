@@ -10,7 +10,6 @@ import {
 import { generateKeyBetween } from "fractional-indexing"
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react"
 import * as Y from "yjs"
-import { newId } from "./ids"
 import { sync, type DocHandle } from "./sync"
 
 let workspace: DocHandle | null = null
@@ -74,29 +73,28 @@ function lastSiblingOrder(doc: Y.Doc, parentId: string | null): string | null {
   return siblings.at(-1)?.order ?? null
 }
 
-export function createPage(opts: {
-  parentId: string | null
-  title?: string
-  userId: string
-}): string {
+/** Adds a page to the workspace. Until then, a new page exists only on its own screen. */
+export function createPage(
+  id: string,
+  userId: string,
+  page: Pick<PageMeta, "title" | "icon" | "parentId" | "openTasks">,
+) {
   const { doc } = getWorkspace()
-  const id = newId()
   const now = Date.now()
   doc.transact(() => {
     const e = new Y.Map<unknown>()
     pagesMap(doc).set(id, e)
-    e.set("title", opts.title ?? "")
-    e.set("icon", "")
-    e.set("parentId", opts.parentId)
-    e.set("order", generateKeyBetween(lastSiblingOrder(doc, opts.parentId), null))
+    e.set("title", page.title)
+    e.set("icon", page.icon)
+    e.set("parentId", page.parentId)
+    e.set("order", generateKeyBetween(lastSiblingOrder(doc, page.parentId), null))
     e.set("archived", false)
     e.set("createdAt", now)
-    e.set("createdBy", opts.userId)
+    e.set("createdBy", userId)
     e.set("updatedAt", now)
-    e.set("updatedBy", opts.userId)
-    e.set("openTasks", 0)
+    e.set("updatedBy", userId)
+    e.set("openTasks", page.openTasks)
   })
-  return id
 }
 
 export function updatePage(
