@@ -1,4 +1,5 @@
-import { expect, type Browser, type Page } from "@playwright/test"
+import { expect, type Browser, type Locator, type Page } from "@playwright/test"
+import type { Editor } from "@tiptap/core"
 import * as OTPAuth from "otpauth"
 
 export const PASSWORD = "correct horse battery"
@@ -42,6 +43,25 @@ export async function newPage(page: Page, title: string): Promise<string> {
 /** Leaves the text field, as closing the on-screen keyboard does. Brings back the bottom bar. */
 export async function stopTyping(page: Page) {
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
+}
+
+/** TipTap keeps the editor on its element. */
+export type EditorElement = HTMLElement & { editor?: Editor }
+
+/**
+ * Puts the cursor at the start or end of the line with this text. The editor notices arrow keys
+ * and taps a moment later, so a key pressed right after them could still act on the old position.
+ */
+export async function placeCursor(editor: Locator, text: string, side: "start" | "end") {
+  await editor.evaluate(
+    (el: EditorElement, { text, side }) => {
+      el.editor!.state.doc.descendants((node, pos) => {
+        if (!node.isTextblock || node.textContent !== text) return
+        el.editor!.commands.focus(side === "start" ? pos + 1 : pos + 1 + node.content.size)
+      })
+    },
+    { text, side },
+  )
 }
 
 /** Goes to the page tree on a phone and returns it. */

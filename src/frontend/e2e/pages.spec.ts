@@ -4,12 +4,14 @@ import { unzipSync } from "fflate"
 import {
   newPage,
   openOverview,
+  placeCursor,
   resizeViewport,
   signedInPage,
   STATE,
   stopTyping,
   unique,
   waitForSynced,
+  type EditorElement,
 } from "./helpers"
 
 test.use({ storageState: STATE.sara })
@@ -44,6 +46,77 @@ test("shopping list: checklist, pin, open count, clear checked", async ({ page }
   await page.getByRole("button", { name: "Clear checked (1)" }).click()
   await expect(page.getByTestId("editor").locator('ul[data-type="taskList"] > li')).toHaveCount(2)
   await expect(page.getByTestId("editor")).not.toContainText("Bröd")
+})
+
+test("Backspace in the middle of a checklist keeps the list in one piece", async ({ page }) => {
+  await newPage(page, unique("Backspace"))
+  const editor = page.getByTestId("editor")
+  const lists = editor.locator(':scope > ul[data-type="taskList"]')
+  const lines = lists.locator("p")
+  await editor.click()
+  await page.keyboard.type("[ ] Milk")
+  for (const item of ["Bread", "Cheese"]) {
+    await page.keyboard.press("Enter")
+    await page.keyboard.type(item)
+  }
+
+  // The first Backspace on an empty item takes away the checkbox, and leaves a line to write on.
+  const between = editor.locator(':scope > ul[data-type="taskList"] + p + ul')
+  await placeCursor(editor, "Bread", "end")
+  for (let i = 0; i <= "Bread".length; i++) await page.keyboard.press("Backspace")
+  await expect(between).toHaveCount(1)
+  await expect(lines).toHaveText(["Milk", "Cheese"])
+  await page.keyboard.type("X")
+  await expect(editor.locator(":scope > p").first()).toHaveText("X")
+
+  // The next one removes the line. The cursor moves to the end of the item above.
+  await page.keyboard.press("Backspace")
+  await page.keyboard.press("Backspace")
+  await expect(lists).toHaveCount(1)
+  await page.keyboard.type("!")
+  await expect(lines).toHaveText(["Milk!", "Cheese"])
+
+  // The same with text after the cursor, which ends up in the item above.
+  await placeCursor(editor, "Cheese", "end")
+  await page.keyboard.press("Enter")
+  await page.keyboard.type("Eggs")
+  await placeCursor(editor, "Cheese", "start")
+  await page.keyboard.press("Backspace")
+  await expect(between).toHaveCount(1)
+  await expect(lines).toHaveText(["Milk!", "Eggs"])
+  await page.keyboard.press("Backspace")
+  await expect(lists).toHaveCount(1)
+  await expect(lines).toHaveText(["Milk!Cheese", "Eggs"])
+})
+
+test("Backspace closes the gap between two checklists", async ({ page }) => {
+  await newPage(page, unique("Gap"))
+  const editor = page.getByTestId("editor")
+  const lists = editor.locator(':scope > ul[data-type="taskList"]')
+  await editor.click()
+  await page.keyboard.type("[ ] Milk")
+  await page.keyboard.press("Enter")
+  await page.keyboard.type("Bread")
+
+  // Enter on an empty item splits the list, with a paragraph in between.
+  await placeCursor(editor, "Milk", "end")
+  await page.keyboard.press("Enter")
+  await page.keyboard.press("Enter")
+  await expect(lists).toHaveCount(2)
+  await page.keyboard.press("Backspace")
+  await expect(lists).toHaveCount(1)
+  await expect(lists.locator("p")).toHaveText(["Milk", "Bread"])
+
+  // Two lists without anything in between, as older pages may have.
+  await page.keyboard.press("Enter")
+  await page.keyboard.press("Enter")
+  await editor.evaluate((el: EditorElement) => el.editor!.commands.deleteNode("paragraph"))
+  await expect(lists).toHaveCount(2)
+  await expect(editor.locator(":scope > p")).toHaveCount(1)
+  await placeCursor(editor, "Bread", "start")
+  await page.keyboard.press("Backspace")
+  await expect(lists).toHaveCount(1)
+  await expect(lists.locator("p")).toHaveText(["Milk", "Bread"])
 })
 
 test("Markdown shortcuts, subpages, move and archive", async ({ page }) => {

@@ -7,6 +7,7 @@ import { TaskList } from "@tiptap/extension-list"
 import { Placeholder } from "@tiptap/extensions"
 import { Markdown } from "@tiptap/markdown"
 import StarterKit from "@tiptap/starter-kit"
+import { ChecklistBackspace } from "./checklistBackspace"
 import type { DocHandle } from "../lib/sync"
 import { formatBytes } from "./ui"
 import { TaskItem } from "./taskItem"
@@ -56,6 +57,7 @@ export function editorExtensions(handle: DocHandle, user: { name: string; color:
     TaskItem.configure({ nested: true }),
     Image.configure({ inline: false, allowBase64: false }),
     FileAttachment,
+    ChecklistBackspace,
     Placeholder.configure({ placeholder: 'Write something, or type "[ ] " for a checklist…' }),
     Markdown,
     Collaboration.configure({ document: handle.doc, field: CONTENT_FIELD }),
