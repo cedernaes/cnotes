@@ -12,6 +12,9 @@ import type { DocHandle } from "../lib/sync"
 import { formatBytes } from "./ui"
 import { TaskItem } from "./taskItem"
 
+export const HEADING_LEVELS = [1, 2, 3, 4] as const
+export type HeadingLevel = (typeof HEADING_LEVELS)[number]
+
 /** A downloadable file (PDF manual, receipt…) shown as a chip in the text. */
 export const FileAttachment = Node.create({
   name: "fileAttachment",
@@ -51,7 +54,7 @@ export function editorExtensions(handle: DocHandle, user: { name: string; color:
       // Undo history comes from Yjs (Collaboration), so each person undoes only their own edits.
       undoRedo: false,
       link: { openOnClick: true, autolink: true, defaultProtocol: "https" },
-      heading: { levels: [1, 2, 3] },
+      heading: { levels: [...HEADING_LEVELS] },
     }),
     TaskList,
     TaskItem.configure({ nested: true }),
