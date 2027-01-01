@@ -314,6 +314,81 @@ test("page icon: search, pick, show everywhere and remove", async ({ page }) => 
   await expect(page.getByRole("button", { name: "Add icon" })).toBeVisible()
 })
 
+test("# to #### make headings of level 1 to 4", async ({ page }) => {
+  await newPage(page, unique("Headings"))
+  const editor = page.getByTestId("editor")
+  await editor.click()
+  for (const level of [1, 2, 3, 4]) {
+    await page.keyboard.type(`${"#".repeat(level)} Level ${level}`)
+    await expect(editor.locator(`h${level}`)).toHaveText(`Level ${level}`)
+    await page.keyboard.press("Enter")
+  }
+  await page.keyboard.type("Plain text")
+  await expect(editor.locator(":scope > p").first()).toHaveText("Plain text")
+  await page.reload()
+  await expect(editor.locator("h4")).toHaveText("Level 4")
+})
+
+test("the heading button shows the level at the cursor and changes it", async ({ page }) => {
+  await newPage(page, unique("Heading menu"))
+  const editor = page.getByTestId("editor")
+  const button = page.getByRole("button", { name: /^Heading/ })
+  const menu = page.getByRole("menu", { name: "Heading" })
+  await editor.click()
+  for (const level of [1, 2, 3, 4]) {
+    await page.keyboard.type(`${"#".repeat(level)} Level ${level}`)
+    await expect(button).toHaveText(`H${level}`)
+    await page.keyboard.press("Enter")
+    await expect(button).toHaveText("H")
+  }
+
+  await placeCursor(editor, "Level 1", "end")
+  await expect(button).toHaveText("H1")
+  await button.click()
+  await expect(menu.getByRole("menuitemradio", { checked: true })).toHaveText("Heading 1")
+  await menu.getByRole("menuitemradio", { name: "Heading 3" }).click()
+  await expect(menu).toHaveCount(0)
+  await expect(editor.locator("h3")).toHaveText(["Level 1", "Level 3"])
+  await expect(button).toHaveText("H3")
+
+  // The cursor stays in the text, so you can go on writing.
+  await button.click()
+  await menu.getByRole("menuitemradio", { name: "Normal text" }).click()
+  await page.keyboard.type("!")
+  await expect(editor.locator(":scope > p").first()).toHaveText("Level 1!")
+  await expect(button).toHaveText("H")
+
+  await button.click()
+  await page.getByLabel("Page title").click()
+  await expect(menu).toHaveCount(0)
+})
+
+test("numbered lists: from the toolbar, from a bullet list and by typing", async ({ page }) => {
+  await newPage(page, unique("Numbered list"))
+  const editor = page.getByTestId("editor")
+  const button = page.getByRole("button", { name: "Numbered list" })
+  await editor.click()
+  await button.click()
+  await page.keyboard.type("Whisk")
+  await page.keyboard.press("Enter")
+  await page.keyboard.type("Fry")
+  await expect(editor.locator("ol > li")).toHaveText(["Whisk", "Fry"])
+  await expect(button).toHaveAttribute("aria-pressed", "true")
+
+  await page.getByRole("button", { name: "Bullet list" }).click()
+  await expect(editor.locator("ul > li")).toHaveText(["Whisk", "Fry"])
+  await expect(button).toHaveAttribute("aria-pressed", "false")
+  await button.click()
+  await expect(editor.locator("ol > li")).toHaveText(["Whisk", "Fry"])
+
+  await button.click()
+  await expect(editor.locator("ol > li")).toHaveText(["Whisk"])
+  await page.keyboard.press("End")
+  await page.keyboard.press("Enter")
+  await page.keyboard.type("1. Serve")
+  await expect(editor.locator("ol").last()).toHaveText("Serve")
+})
+
 test("an emoji in the title becomes an icon", async ({ page }) => {
   const title = unique("Garden")
   await newPage(page, `🌱 ${title}`)
