@@ -1,6 +1,7 @@
 import { Extension } from "@tiptap/core"
 import { Fragment, Slice, type Node, type Schema } from "@tiptap/pm/model"
-import { Plugin } from "@tiptap/pm/state"
+import { Plugin, TextSelection } from "@tiptap/pm/state"
+import type { EditorView } from "@tiptap/pm/view"
 
 const isLineBreak = (node: Node) => node.type.name === "hardBreak"
 const isListItem = (node: Node) => node.type.name === "listItem" || node.type.name === "taskItem"
@@ -49,6 +50,55 @@ function splitPastedLines(slice: Slice, schema: Schema): Slice {
     openStart = openEnd = 1
   }
   return new Slice(splitLines(content), openStart, openEnd)
+}
+
+/**
+ * Pastes several blocks while the cursor is in a list. ProseMirror would put them all inside the
+ * current item. Plain lines become an item each instead, and anything else, such as headings,
+ * goes below the item without being indented. Returns false to leave the paste to ProseMirror.
+ */
+export function pasteInList(view: EditorView, slice: Slice): boolean {
+  const { $from, $to } = view.state.selection
+  let itemDepth = $from.depth
+  while (itemDepth > 0 && !isListItem($from.node(itemDepth))) itemDepth--
+  if (itemDepth === 0 || $from.parent.type.spec.code) return false
+  const isEmptyLine = (node: Node) => node.type.name === "paragraph" && !node.content.size
+  const blocks = slice.content.content.filter((node) => !isEmptyLine(node))
+  if (blocks.length < 2) return false
+
+  const { tr } = view.state
+  const itemType = $from.node(itemDepth).type
+  if (blocks.every((node) => node.type.name === "paragraph")) {
+    const items = blocks.map((node) => itemType.create(null, node))
+    // Open at both ends: the text around the cursor joins the first and the last line.
+    tr.replaceSelection(new Slice(Fragment.from(items), 2, 2))
+  } else {
+    // Only from the end of an item, where nothing of it would end up on the wrong side.
+    let outer = 1
+    while (!isListItem($from.node(outer))) outer++
+    if (!$to.sameParent($from) || $to.pos !== $from.end()) return false
+    if ($from.pos + ($from.depth - outer) + 1 !== $from.after(outer)) return false
+    tr.deleteSelection()
+    const $cursor = tr.selection.$from
+    const list = $cursor.node(outer - 1)
+    const isLast = $cursor.index(outer - 1) === list.childCount - 1
+    const itemEnd = $cursor.after(outer)
+    if (!isLast) tr.split(itemEnd)
+    let pos = itemEnd + 1
+    // An empty item was only the place to paste in.
+    if (!$cursor.node(outer).textContent && $cursor.node(outer).childCount === 1) {
+      const from = list.childCount === 1 || $cursor.index(outer - 1) === 0 ? outer - 1 : outer
+      const start = $cursor.before(from)
+      const end = from === outer ? itemEnd : pos
+      tr.delete(start, end)
+      pos -= end - start
+    }
+    const content = Fragment.from(blocks)
+    tr.insert(pos, content)
+    tr.setSelection(TextSelection.near(tr.doc.resolve(pos + content.size), -1))
+  }
+  view.dispatch(tr.scrollIntoView().setMeta("paste", true).setMeta("uiEvent", "paste"))
+  return true
 }
 
 /**
