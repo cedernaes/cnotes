@@ -210,6 +210,49 @@ test("leaving a new page without a name or content saves nothing", async ({ page
   await expect(tree.locator(`a[href*="${draftId}"]`)).toHaveCount(0)
 })
 
+test("leaving a new page with content asks for a name", async ({ page }) => {
+  const tree = page.getByRole("navigation", { name: "All pages" })
+  const dialog = page.getByRole("dialog", { name: "This page isn’t saved" })
+  const start = async (text: string) => {
+    await page.goto("/pages")
+    await page.getByRole("button", { name: "New page" }).click()
+    await page.getByTestId("editor").click()
+    await page.keyboard.type(text)
+    await stopTyping(page)
+  }
+
+  // Keep editing, also after going back in the browser.
+  await start("Oats")
+  const url = page.url()
+  await page.getByRole("link", { name: "Pages", exact: true }).click()
+  await dialog.getByRole("button", { name: "Keep editing" }).click()
+  await expect(dialog).toHaveCount(0)
+  await page.goBack()
+  await expect(dialog).toBeVisible()
+  await page.keyboard.press("Escape")
+  await expect(dialog).toHaveCount(0)
+  await expect(page).toHaveURL(url)
+  await expect(page.getByTestId("editor")).toHaveText("Oats")
+
+  // Save, and continue to where you were going.
+  await page.getByRole("link", { name: "Pages", exact: true }).click()
+  await expect(dialog.getByRole("button", { name: "Save" })).toBeDisabled()
+  const name = unique("Breakfast")
+  await dialog.getByLabel("Give it a name to save it").fill(name)
+  await dialog.getByRole("button", { name: "Save" }).click()
+  await expect(page).toHaveURL(/\/pages$/)
+  await tree.getByRole("link", { name }).click()
+  await expect(page.getByTestId("editor")).toHaveText("Oats")
+
+  // Discard.
+  await start("Nothing important")
+  const draftId = new URL(page.url()).pathname.split("/").pop()!
+  await page.getByRole("link", { name: "Pages", exact: true }).click()
+  await dialog.getByRole("button", { name: "Discard" }).click()
+  await expect(tree.getByRole("link", { name })).toBeVisible()
+  await expect(tree.locator(`a[href*="${draftId}"]`)).toHaveCount(0)
+})
+
 test("page icon: search, pick, show everywhere and remove", async ({ page }) => {
   const title = unique("Kitchen")
   await newPage(page, title)

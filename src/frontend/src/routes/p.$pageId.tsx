@@ -1,6 +1,8 @@
 import {
+  attachmentIds,
   compareSiblings,
   CONTENT_FIELD,
+  contentToText,
   countTasks,
   isPageId,
   isSelfOrDescendant,
@@ -8,7 +10,7 @@ import {
   pagePath,
   type PageMeta,
 } from "@cnotes/shared"
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
+import { createFileRoute, Link, useBlocker, useNavigate } from "@tanstack/react-router"
 import { Pin } from "lucide-react"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { Breadcrumb } from "../components/Breadcrumb"
@@ -16,6 +18,7 @@ import { Editor } from "../components/Editor"
 import { IconPicker } from "../components/IconPicker"
 import { pageTitle } from "../components/PageLink"
 import { Button, formatRelative } from "../components/ui"
+import { UnsavedPageDialog } from "../components/UnsavedPageDialog"
 import { useUser } from "../lib/auth"
 import { useMarkOpened } from "../lib/opened"
 import { sync } from "../lib/sync"
@@ -182,8 +185,28 @@ function PageView({
     })
   }
 
+  const hasUnsavedContent = () => {
+    const content = handle?.doc.getXmlFragment(CONTENT_FIELD)
+    return draft && !!content && (!!contentToText(content) || attachmentIds(content).length > 0)
+  }
+  const leaving = useBlocker({
+    shouldBlockFn: ({ current, next }) => current.pathname !== next.pathname && hasUnsavedContent(),
+    enableBeforeUnload: hasUnsavedContent,
+    withResolver: true,
+  })
+
   return (
     <article className="space-y-2">
+      {leaving.status === "blocked" && (
+        <UnsavedPageDialog
+          onSave={(title) => {
+            saveDraft(title)
+            leaving.proceed()
+          }}
+          onDiscard={leaving.proceed}
+          onStay={leaving.reset}
+        />
+      )}
       <Breadcrumb path={path} page={page} subpages={subpages} />
       <div className="flex items-start gap-2">
         <IconPicker
