@@ -96,7 +96,9 @@ export function listPinned(doc: Y.Doc): string[] {
     .map(([id]) => id)
 }
 
-export function compareSiblings(a: PageMeta, b: PageMeta): number {
+type SortKeys = Pick<PageMeta, "id" | "title" | "order">
+
+export function compareSiblings(a: SortKeys, b: SortKeys): number {
   if (a.order !== b.order) return a.order < b.order ? -1 : 1
   return a.title.localeCompare(b.title) || a.id.localeCompare(b.id)
 }

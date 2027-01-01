@@ -1,15 +1,19 @@
 import {
+  buildTree,
   compareSiblings,
+  isSelfOrDescendant,
   listPages,
   listPinned,
   pagesMap,
   pinnedMap,
   WORKSPACE_DOC,
   type PageMeta,
+  type TreeNode,
 } from "@cnotes/shared"
 import { generateKeyBetween } from "fractional-indexing"
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react"
 import * as Y from "yjs"
+import { orderBefore } from "./pageOrder"
 import { sync, type DocHandle } from "./sync"
 
 let workspace: DocHandle | null = null
@@ -125,13 +129,36 @@ export function touchPage(id: string, userId: string) {
   })
 }
 
-export function movePage(id: string, parentId: string | null, userId: string) {
+/** The pages shown below a page, or at the top level, in order. */
+function shownBelow(pages: PageMeta[], parentId: string | null): PageMeta[] {
+  const find = (nodes: TreeNode[]): TreeNode[] | undefined => {
+    for (const n of nodes) {
+      const found = n.page.id === parentId ? n.children : find(n.children)
+      if (found) return found
+    }
+  }
+  const tree = buildTree(pages)
+  return ((parentId === null ? tree : find(tree)) ?? []).map((n) => n.page)
+}
+
+/** Moves a page, with its subpages, to right before `beforeId`, or last below the new parent. */
+export function movePage(
+  id: string,
+  parentId: string | null,
+  userId: string,
+  beforeId: string | null = null,
+) {
   const { doc } = getWorkspace()
   const e = entry(doc, id)
-  if (!e || id === parentId) return
+  const pages = listPages(doc)
+  if (!e || (parentId && isSelfOrDescendant(pages, id, parentId))) return
   doc.transact(() => {
+    for (const [pageId, order] of orderBefore(id, shownBelow(pages, parentId), beforeId)) {
+      entry(doc, pageId)?.set("order", order)
+    }
+    // Changing only the order is no edit of the page.
+    if ((e.get("parentId") ?? null) === parentId) return
     e.set("parentId", parentId)
-    e.set("order", generateKeyBetween(lastSiblingOrder(doc, parentId), null))
     e.set("updatedAt", Date.now())
     e.set("updatedBy", userId)
   })
