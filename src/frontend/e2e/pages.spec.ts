@@ -305,6 +305,30 @@ test("search finds words inside pages, including parts of Swedish compound words
   await expect(page.getByTestId("search-results").locator("mark").first()).toBeVisible()
 })
 
+test("ticking a checklist item only ticks it: no keyboard, no scrolling", async ({ page }) => {
+  await newPage(page, unique("Long list"))
+  const editor = page.getByTestId("editor")
+  await editor.click()
+  await page.keyboard.type("[ ] Item 1")
+  for (let i = 2; i <= 40; i++) {
+    await page.keyboard.press("Enter")
+    await page.keyboard.type(`Item ${i}`)
+  }
+  // The last edit is at the bottom. Close the keyboard and go back to the top.
+  await stopTyping(page)
+  await page.evaluate(() => window.scrollTo(0, 0))
+
+  const item = editor.locator('ul[data-type="taskList"] > li').nth(1)
+  await item.locator('input[type="checkbox"]').tap()
+  await expect(item).toHaveAttribute("data-checked", "true")
+  await expect(editor).not.toBeFocused()
+  expect(await page.evaluate(() => window.scrollY)).toBe(0)
+
+  await item.locator('input[type="checkbox"]').tap()
+  await expect(item).toHaveAttribute("data-checked", "false")
+  await expect(editor).not.toBeFocused()
+})
+
 test("two people edit the same page live", async ({ page, browser }, info) => {
   const title = unique("Packing list")
   const url = await newPage(page, title)

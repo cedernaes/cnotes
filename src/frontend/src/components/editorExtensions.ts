@@ -3,12 +3,13 @@ import { mergeAttributes, Node } from "@tiptap/core"
 import Collaboration from "@tiptap/extension-collaboration"
 import CollaborationCaret from "@tiptap/extension-collaboration-caret"
 import Image from "@tiptap/extension-image"
-import { TaskItem, TaskList } from "@tiptap/extension-list"
+import { TaskList } from "@tiptap/extension-list"
 import { Placeholder } from "@tiptap/extensions"
 import { Markdown } from "@tiptap/markdown"
 import StarterKit from "@tiptap/starter-kit"
 import type { DocHandle } from "../lib/sync"
 import { formatBytes } from "./ui"
+import { TaskItem } from "./taskItem"
 
 /** A downloadable file (PDF manual, receipt…) shown as a chip in the text. */
 export const FileAttachment = Node.create({
