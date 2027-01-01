@@ -354,6 +354,78 @@ test("page overview: a screen on phones, left panel on wide screens", async ({ p
   await expect(childLink).toHaveAttribute("aria-current", "page")
 })
 
+test("drag pages to reorder them and to move them below another page", async ({ page }) => {
+  // Tall enough for the pages of all tests, so that the panel never scrolls by itself.
+  await page.setViewportSize({ width: 1280, height: 3000 })
+  const overview = page.getByRole("navigation", { name: "Page overview" })
+  const link = (name: string) => overview.getByRole("link", { name })
+  const [a, b, c, sub] = ["Attic", "Basement", "Cellar", "Shelf"].map(unique) as [
+    string,
+    string,
+    string,
+    string,
+  ]
+  for (const title of [a, b, c]) await newPage(page, title)
+  await link(c).hover()
+  await overview.getByRole("button", { name: `Add subpage to ${c}` }).click()
+  await page.getByLabel("Page title").fill(sub)
+  await expect(page).not.toHaveURL(/new=/)
+  const url = page.url()
+
+  /** Drags a page to a point on another one's row, from 0 (top) to 1 (bottom). */
+  const dragTo = async (name: string, target: string, part: number) => {
+    await link(name).hover()
+    await page.mouse.down()
+    const x = (await link(name).boundingBox())!.x + 30
+    // Tests running at the same time add pages, which can move the rows.
+    await expect(async () => {
+      const box = (await link(target).boundingBox())!
+      await page.mouse.move(x, box.y + box.height * part, { steps: 5 })
+      expect(await link(target).boundingBox()).toEqual(box)
+    }).toPass()
+  }
+  const order = async () => {
+    const titles = await overview.getByRole("link").allInnerTexts()
+    return [a, b, c, sub].toSorted((x, y) => titles.indexOf(x) - titles.indexOf(y))
+  }
+  const line = page.getByTestId("drop-line")
+  const dragged = page.getByTestId("dragged-page")
+
+  // Between two pages: a line shows where. The subpage comes along.
+  await dragTo(c, a, 0.05)
+  await expect(line).toBeVisible()
+  await expect(dragged).toHaveText(`${c}+1 subpage`)
+  await page.mouse.up()
+  await expect(line).toHaveCount(0)
+  await expect.poll(order).toEqual([c, sub, a, b])
+
+  // On a page: that page is highlighted.
+  await dragTo(c, b, 0.5)
+  await expect(line).toHaveCount(0)
+  await expect(dragged).toContainText(`Into ${b}`)
+  await page.mouse.up()
+  await expect.poll(order).toEqual([a, b, c, sub])
+  const branch = overview.getByRole("listitem").filter({ hasText: b })
+  await expect(branch.first().getByRole("link")).toHaveText([b, c, sub])
+
+  // Escape leaves everything as it was.
+  await dragTo(a, sub, 0.5)
+  await expect(dragged).toContainText(`Into ${sub}`)
+  await page.keyboard.press("Escape")
+  await expect(dragged).toHaveCount(0)
+  await page.mouse.up()
+  await expect.poll(order).toEqual([a, b, c, sub])
+
+  // Dragging never opens a page, and the order is saved.
+  expect(page.url()).toBe(url)
+  await waitForSynced(page)
+  await page.reload()
+  await expect(link(sub)).toBeVisible()
+  await expect.poll(order).toEqual([a, b, c, sub])
+  await link(a).click()
+  await expect(page.getByLabel("Page title")).toHaveValue(a)
+})
+
 test("the open page in the breadcrumb lists its subpages", async ({ page }) => {
   const parent = unique("Recipes")
   const child = unique("Pancakes")

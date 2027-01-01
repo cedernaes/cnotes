@@ -23,6 +23,11 @@ body {
   @apply bg-canvas text-ink antialiased;
 }
 
+/* While a page is dragged in the page tree, wherever the pointer is. */
+html[data-dragging-page] * {
+  cursor: grabbing !important;
+}
+
 /* Editor */
 .cnotes-editor {
   @apply min-h-[50vh] text-base leading-relaxed outline-none;
