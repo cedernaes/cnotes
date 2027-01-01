@@ -49,11 +49,15 @@ class SyncManager {
     return this.socket
   }
 
-  /** Gets (and keeps open) a document. Call release() when done. */
-  retain(name: string): DocHandle {
+  /**
+   * Gets (and keeps open) a document. Call release() when done. With `localOnly`, a document that
+   * isn't open yet stays on this device until publish(), and is deleted if that never happens.
+   */
+  retain(name: string, { localOnly = false } = {}): DocHandle {
     const existing = this.handles.get(name)
     if (existing) {
       existing.refs++
+      if (!localOnly) this.publish(name)
       return existing.handle
     }
     const doc = new Y.Doc()
@@ -65,7 +69,7 @@ class SyncManager {
       onUnsyncedChanges: () => this.recount(),
       onSynced: () => this.recount(),
     })
-    provider.attach()
+    if (!localOnly) provider.attach()
     const localReady = new Promise<void>((resolve) => {
       if (persistence.synced) resolve()
       else persistence.once("synced", () => resolve())
@@ -73,6 +77,11 @@ class SyncManager {
     const handle: DocHandle = { name, doc, provider, persistence, localReady }
     this.handles.set(name, { handle, refs: 1 })
     return handle
+  }
+
+  /** Starts syncing a document opened with `localOnly`. */
+  publish(name: string) {
+    this.handles.get(name)?.handle.provider.attach()
   }
 
   release(name: string) {
@@ -85,9 +94,11 @@ class SyncManager {
     setTimeout(() => {
       const e = this.handles.get(name)
       if (!e || e.refs > 0) return
-      if (e.handle.provider.hasUnsyncedChanges) return this.release(name)
-      e.handle.provider.destroy()
-      void e.handle.persistence.destroy()
+      const { provider, persistence } = e.handle
+      const published = provider.isAttached
+      if (published && provider.hasUnsyncedChanges) return this.release(name)
+      provider.destroy()
+      void (published ? persistence.destroy() : persistence.clearData())
       e.handle.doc.destroy()
       this.handles.delete(name)
       this.recount()
@@ -95,7 +106,9 @@ class SyncManager {
   }
 
   hasUnsyncedChanges(): boolean {
-    return [...this.handles.values()].some((e) => e.handle.provider.hasUnsyncedChanges)
+    return [...this.handles.values()].some(
+      ({ handle: { provider } }) => provider.isAttached && provider.hasUnsyncedChanges,
+    )
   }
 
   /** Reconnect after signing in (the socket authenticates with the new cookie). */
@@ -140,7 +153,8 @@ class SyncManager {
 
   private recount() {
     let unsynced = 0
-    for (const { handle } of this.handles.values()) unsynced += handle.provider.unsyncedChanges
+    for (const { handle } of this.handles.values())
+      if (handle.provider.isAttached) unsynced += handle.provider.unsyncedChanges
     this.setStatus({ unsynced })
   }
 

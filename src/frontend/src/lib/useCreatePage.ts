@@ -1,12 +1,14 @@
 import { useNavigate } from "@tanstack/react-router"
-import { useUser } from "./auth"
-import { createPage } from "./workspace"
+import { newId } from "./ids"
 
+/** Opens an empty page. It's saved once it has a name. */
 export function useCreatePage() {
-  const user = useUser()
   const navigate = useNavigate()
   return (parentId: string | null = null) => {
-    const id = createPage({ parentId, userId: user.id })
-    void navigate({ to: "/p/$pageId", params: { pageId: id }, search: { new: true } })
+    void navigate({
+      to: "/p/$pageId",
+      params: { pageId: newId() },
+      search: { new: true, parent: parentId ?? undefined },
+    })
   }
 }

@@ -162,6 +162,54 @@ test("Markdown shortcuts, subpages, move and archive", async ({ page }) => {
   await expect(tree.getByRole("link", { name: child })).toBeVisible()
 })
 
+test("a new page is saved once it has a name", async ({ page, browser }, info) => {
+  // Alex sees what has been saved.
+  const alex = await signedInPage(browser, "alex", info.project.name)
+  await alex.page.goto("/pages")
+  const tree = alex.page.getByRole("navigation", { name: "All pages" })
+  const parent = unique("Travel")
+  await newPage(page, parent)
+  await expect(tree.getByRole("link", { name: parent })).toBeVisible()
+
+  await page.getByRole("button", { name: "Page actions" }).click()
+  await page.getByRole("menuitem", { name: "Add subpage" }).click()
+  const title = page.getByLabel("Page title")
+  await expect(title).toHaveValue("")
+  await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toContainText(parent)
+  const draftId = new URL(page.url()).pathname.split("/").pop()!
+  await page.getByTestId("editor").click()
+  await page.keyboard.type("[ ] Passports")
+  await expect(page.getByText("Not saved yet.")).toBeVisible()
+  await expect(page.getByRole("button", { name: "Page actions" })).toHaveCount(0)
+  await waitForSynced(page)
+  await expect(tree.locator(`a[href*="${draftId}"]`)).toHaveCount(0)
+
+  const name = unique("Packing")
+  await title.fill(name)
+  await expect(page.getByText("Not saved yet.")).toHaveCount(0)
+  await expect(page).toHaveURL(new RegExp(`/p/${draftId}$`))
+  await expect(title).toBeFocused()
+  await waitForSynced(page)
+  const link = tree.getByRole("listitem").filter({ hasText: parent }).getByRole("link", { name })
+  await expect(link).toContainText("1")
+  await link.click()
+  await expect(alex.page.getByTestId("editor")).toContainText("Passports")
+  await alex.context.close()
+})
+
+test("leaving a new page without a name or content saves nothing", async ({ page }) => {
+  const other = unique("Other page")
+  await newPage(page, other)
+  await page.goto("/")
+  await page.getByRole("button", { name: "New page" }).click()
+  await expect(page.getByLabel("Page title")).toBeFocused()
+  const draftId = new URL(page.url()).pathname.split("/").pop()!
+  const tree = await openOverview(page)
+  await expect(page).toHaveURL(/\/pages$/)
+  await expect(tree.getByRole("link", { name: other })).toBeVisible()
+  await expect(tree.locator(`a[href*="${draftId}"]`)).toHaveCount(0)
+})
+
 test("page icon: search, pick, show everywhere and remove", async ({ page }) => {
   const title = unique("Kitchen")
   await newPage(page, title)
