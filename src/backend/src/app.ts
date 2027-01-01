@@ -133,7 +133,7 @@ export async function buildApp(config: Config, opts: { backups?: boolean } = {})
       await api.register(fileRoutes, { auth, files, projection })
       await api.register(searchRoutes, { auth, db })
       api.get("/export", { preHandler: requireSession(auth) }, async (_req, reply) => {
-        const zip = buildExport((name) => sync.loadStored(name), files)
+        const zip = buildExport((name) => sync.loadStored(name), files, auth.listUsers())
         return reply
           .header("Content-Type", "application/zip")
           .header("Content-Disposition", `attachment; filename="${exportZipName()}"`)
