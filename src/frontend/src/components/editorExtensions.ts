@@ -8,6 +8,7 @@ import { Placeholder } from "@tiptap/extensions"
 import { Markdown } from "@tiptap/markdown"
 import StarterKit from "@tiptap/starter-kit"
 import { ChecklistBackspace } from "./checklistBackspace"
+import { PasteLines } from "./pasteLines"
 import type { DocHandle } from "../lib/sync"
 import { formatBytes } from "./ui"
 import { TaskItem } from "./taskItem"
@@ -61,6 +62,7 @@ export function editorExtensions(handle: DocHandle, user: { name: string; color:
     Image.configure({ inline: false, allowBase64: false }),
     FileAttachment,
     ChecklistBackspace,
+    PasteLines,
     Placeholder.configure({ placeholder: 'Write something, or type "[ ] " for a checklist…' }),
     Markdown,
     Collaboration.configure({ document: handle.doc, field: CONTENT_FIELD }),

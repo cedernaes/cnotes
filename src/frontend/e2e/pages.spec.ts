@@ -4,6 +4,7 @@ import { unzipSync } from "fflate"
 import {
   newPage,
   openOverview,
+  paste,
   placeCursor,
   resizeViewport,
   signedInPage,
@@ -117,6 +118,37 @@ test("Backspace closes the gap between two checklists", async ({ page }) => {
   await page.keyboard.press("Backspace")
   await expect(lists).toHaveCount(1)
   await expect(lists.locator("p")).toHaveText(["Milk", "Bread"])
+})
+
+test("pasted lines become separate paragraphs", async ({ page }) => {
+  await newPage(page, unique("Paste"))
+  const editor = page.getByTestId("editor")
+  await editor.click()
+  // One paragraph with line breaks, as many web pages and apps have it.
+  await paste(editor, {
+    "text/html": "<p>Pancakes<br>3 <b>eggs</b><br><br>6 dl milk</p>",
+    "text/plain": "Pancakes\n3 eggs\n\n6 dl milk",
+  })
+  await expect(editor.locator(":scope > p")).toHaveText(["Pancakes", "3 eggs", "6 dl milk"])
+  await expect(editor.locator("strong")).toHaveText("eggs")
+
+  // Only the first line becomes a heading.
+  await placeCursor(editor, "Pancakes", "end")
+  await page.getByRole("button", { name: "Heading" }).click()
+  await page.getByRole("menuitemradio", { name: "Heading 2" }).click()
+  await expect(editor.locator("h2")).toHaveText("Pancakes")
+  await expect(editor.locator(":scope > p")).toHaveText(["3 eggs", "6 dl milk"])
+
+  // Lines without any paragraph continue from the cursor.
+  await placeCursor(editor, "6 dl milk", "end")
+  await paste(editor, { "text/html": ", cold<br>Salt", "text/plain": ", cold\nSalt" })
+  await expect(editor.locator(":scope > p")).toHaveText(["3 eggs", "6 dl milk, cold", "Salt"])
+
+  // A line break inside a list item doesn't split the item.
+  await page.keyboard.press("Enter")
+  await paste(editor, { "text/html": "<ul><li>Butter<br>for frying</li><li>Jam</li></ul>" })
+  await expect(editor.locator("ul > li")).toHaveCount(2)
+  await expect(editor.locator("ul > li").first().locator("p")).toHaveCount(1)
 })
 
 test("Markdown shortcuts, subpages, move and delete", async ({ page }) => {

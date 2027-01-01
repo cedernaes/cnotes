@@ -1,0 +1,54 @@
+import { Extension } from "@tiptap/core"
+import { Fragment, Slice, type Node, type Schema } from "@tiptap/pm/model"
+import { Plugin } from "@tiptap/pm/state"
+
+const isLineBreak = (node: Node) => node.type.name === "hardBreak"
+const isListItem = (node: Node) => node.type.name === "listItem" || node.type.name === "taskItem"
+
+/** One block per line of text. Empty lines are left out, as they only separate the others. */
+function splitBlock(block: Node): Node[] {
+  const lines: Node[][] = [[]]
+  block.forEach((node) => {
+    if (isLineBreak(node)) lines.push([])
+    else lines.at(-1)!.push(node)
+  })
+  const filled = lines.filter((line) => line.length)
+  if (lines.length === 1 || !filled.length) return [block]
+  return filled.map((line) => block.copy(Fragment.from(line)))
+}
+
+/** Turns line breaks inside paragraphs and headings into separate blocks. List items stay whole. */
+export function splitLines(content: Fragment): Fragment {
+  const blocks: Node[] = []
+  content.forEach((node) => {
+    if (node.isTextblock) blocks.push(...splitBlock(node))
+    else if (node.isLeaf || isListItem(node)) blocks.push(node)
+    else blocks.push(node.copy(splitLines(node.content)))
+  })
+  return Fragment.from(blocks)
+}
+
+function splitPastedLines(slice: Slice, schema: Schema): Slice {
+  let { content, openStart, openEnd } = slice
+  // Lines without a paragraph around them, such as "one<br>two".
+  if (content.firstChild?.isInline) {
+    let hasBreak = false
+    content.forEach((node) => (hasBreak ||= isLineBreak(node)))
+    if (!hasBreak) return slice
+    content = Fragment.from(schema.nodes.paragraph!.create(null, content))
+    openStart = openEnd = 1
+  }
+  return new Slice(splitLines(content), openStart, openEnd)
+}
+
+/**
+ * Makes each line of pasted text its own paragraph. Many apps and web pages put line breaks inside
+ * one paragraph, and then making the first line a heading would make all of them headings.
+ */
+export const PasteLines = Extension.create({
+  name: "pasteLines",
+  addProseMirrorPlugins() {
+    const { schema } = this.editor
+    return [new Plugin({ props: { transformPasted: (slice) => splitPastedLines(slice, schema) } })]
+  },
+})

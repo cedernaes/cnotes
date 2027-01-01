@@ -64,6 +64,17 @@ export async function placeCursor(editor: Locator, text: string, side: "start" |
   )
 }
 
+/** Pastes into the editor, with the formats another app or web page would put on the clipboard. */
+export async function paste(editor: Locator, formats: Record<string, string>) {
+  await editor.evaluate((el, formats) => {
+    const clipboardData = new DataTransfer()
+    for (const [type, data] of Object.entries(formats)) clipboardData.setData(type, data)
+    el.dispatchEvent(
+      new ClipboardEvent("paste", { clipboardData, bubbles: true, cancelable: true }),
+    )
+  }, formats)
+}
+
 /** Goes to the page tree on a phone and returns it. */
 export async function openOverview(page: Page) {
   await stopTyping(page)
