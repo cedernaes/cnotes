@@ -17,12 +17,22 @@ function splitBlock(block: Node): Node[] {
   return filled.map((line) => block.copy(Fragment.from(line)))
 }
 
-/** Turns line breaks inside paragraphs and headings into separate blocks. List items stay whole. */
+/** One item per line of a list item's text. What's below the text, such as a sublist, goes last. */
+function splitListItem(item: Node): Node[] {
+  const text = item.firstChild
+  if (!text?.isTextblock) return [item]
+  const lines = splitBlock(text).map((line) => [line])
+  lines.at(-1)!.push(...splitLines(item.content.cut(text.nodeSize)).content)
+  return lines.map((blocks) => item.copy(Fragment.from(blocks)))
+}
+
+/** Turns line breaks inside paragraphs, headings and list items into separate ones. */
 export function splitLines(content: Fragment): Fragment {
   const blocks: Node[] = []
   content.forEach((node) => {
     if (node.isTextblock) blocks.push(...splitBlock(node))
-    else if (node.isLeaf || isListItem(node)) blocks.push(node)
+    else if (isListItem(node)) blocks.push(...splitListItem(node))
+    else if (node.isLeaf) blocks.push(node)
     else blocks.push(node.copy(splitLines(node.content)))
   })
   return Fragment.from(blocks)

@@ -144,11 +144,13 @@ test("pasted lines become separate paragraphs", async ({ page }) => {
   await paste(editor, { "text/html": ", cold<br>Salt", "text/plain": ", cold\nSalt" })
   await expect(editor.locator(":scope > p")).toHaveText(["3 eggs", "6 dl milk, cold", "Salt"])
 
-  // A line break inside a list item doesn't split the item.
+  // Lines inside one list item become an item each.
   await page.keyboard.press("Enter")
-  await paste(editor, { "text/html": "<ul><li>Butter<br>for frying</li><li>Jam</li></ul>" })
-  await expect(editor.locator("ul > li")).toHaveCount(2)
-  await expect(editor.locator("ul > li").first().locator("p")).toHaveCount(1)
+  await paste(editor, {
+    "text/html": "<ul><li>Butter<br><br>Sugar<ul><li>Brown</li></ul></li></ul>",
+  })
+  await expect(editor.locator(":scope > ul > li > p")).toHaveText(["Butter", "Sugar"])
+  await expect(editor.locator(":scope > ul > li").nth(1).locator("ul")).toHaveText("Brown")
 })
 
 test("pasted Markdown keeps its lines apart", async ({ page }) => {
