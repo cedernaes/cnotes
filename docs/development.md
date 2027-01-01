@@ -45,7 +45,7 @@ WEB_ROOT=../frontend/dist/client pnpm start   # http://localhost:3000
 
 ### How data flows
 
-- The **workspace document** (one Yjs doc) holds the page tree: titles, parents, order, archived,
+- The **workspace document** (one Yjs doc) holds the page tree: titles, emojis, parents, order, archived,
   pins and each page's count of open checklist items.
 - Each **page document** holds the page content (`content`, a ProseMirror fragment written by TipTap).
 - Devices keep a copy of every opened document in IndexedDB and sync over `/sync` when online.

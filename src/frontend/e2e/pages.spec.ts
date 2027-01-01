@@ -66,7 +66,7 @@ test("Markdown shortcuts, subpages, move and archive", async ({ page }) => {
   await page.getByRole("menuitem", { name: "Move…" }).click()
   await page.getByLabel(/Move “/).selectOption({ label: "Top level" })
   await page.getByRole("button", { name: "Move", exact: true }).click()
-  await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toHaveCount(0)
+  await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toHaveText(`Pages/${child}`)
 
   await page.getByRole("button", { name: "Page actions" }).click()
   await page.getByRole("menuitem", { name: "Archive" }).click()
@@ -74,6 +74,67 @@ test("Markdown shortcuts, subpages, move and archive", async ({ page }) => {
   await expect(page.getByTestId("page-tree").getByRole("link", { name: child })).toHaveCount(0)
   await page.getByRole("button", { name: /Show archived/ }).click()
   await expect(page.getByRole("link", { name: child })).toBeVisible()
+})
+
+test("page emoji shows before the title everywhere", async ({ page }) => {
+  // A page named the old way, with the emoji typed in the title.
+  const title = unique("Garden")
+  await newPage(page, `🌱 ${title}`)
+  await page.getByRole("button", { name: "Add emoji" }).click()
+  await page.getByRole("button", { name: "Move 🌱 here from the title" }).click()
+  await expect(page.getByLabel("Page title")).toHaveValue(title)
+  const breadcrumb = page.getByRole("navigation", { name: "Breadcrumb" })
+  await expect(breadcrumb).toContainText(`🌱${title}`)
+
+  await page.getByRole("button", { name: "Change emoji" }).click()
+  await page.getByLabel("Another emoji").fill("🇸🇪")
+  await expect(breadcrumb).toContainText(`🇸🇪${title}`)
+
+  await page.getByRole("link", { name: "Home" }).click()
+  await expect(page.getByRole("link", { name: title })).toContainText("🇸🇪")
+  await page.getByRole("link", { name: "Pages", exact: true }).click()
+  await expect(page.getByTestId("page-tree").getByRole("link", { name: title })).toContainText("🇸🇪")
+  await page.getByRole("link", { name: "Search" }).click()
+  await page.getByLabel("Search").fill(title)
+  const result = page.getByTestId("search-results").getByRole("link", { name: title })
+  await expect(result).toContainText("🇸🇪")
+
+  await result.click()
+  await page.getByRole("button", { name: "Change emoji" }).click()
+  await page.getByRole("button", { name: "Remove emoji" }).click()
+  await expect(page.getByRole("button", { name: "Add emoji" })).toBeVisible()
+})
+
+test("page overview: drawer on phones, left panel on wide screens", async ({ page }) => {
+  const parent = unique("House")
+  const child = unique("Boiler")
+  await newPage(page, parent)
+  await page.getByRole("button", { name: "Page actions" }).click()
+  await page.getByRole("menuitem", { name: "Add subpage" }).click()
+  await page.getByLabel("Page title").fill(child)
+
+  const overview = page.getByRole("navigation", { name: "Page overview" })
+  await expect(overview).toHaveCount(0)
+  await page.getByRole("button", { name: "Show page overview" }).click()
+  const childLink = overview.getByRole("link", { name: child })
+  const parentLink = overview.getByRole("link", { name: parent })
+  await expect(childLink).toHaveAttribute("aria-current", "page")
+  await parentLink.click()
+  await expect(overview).toHaveCount(0)
+  await expect(page.getByLabel("Page title")).toHaveValue(parent)
+
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await expect(parentLink).toHaveAttribute("aria-current", "page")
+  await expect(childLink).not.toHaveAttribute("aria-current")
+
+  // Folding hides the subpage; opening it from elsewhere unfolds it again.
+  const fold = overview.getByRole("button", { name: `Subpages of ${parent}` })
+  await fold.click()
+  await expect(childLink).toHaveCount(0)
+  await page.reload()
+  await expect(fold).toHaveAttribute("aria-expanded", "false")
+  await page.getByRole("main").getByRole("link", { name: child }).click()
+  await expect(childLink).toHaveAttribute("aria-current", "page")
 })
 
 test("closing the on-screen keyboard hides the cursor", async ({ page }) => {

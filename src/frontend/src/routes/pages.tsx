@@ -1,7 +1,8 @@
-import { buildTree, type TreeNode } from "@cnotes/shared"
+import { buildTree } from "@cnotes/shared"
 import { createFileRoute } from "@tanstack/react-router"
 import { useMemo, useState } from "react"
 import { PageRow } from "../components/PageLink"
+import { PageTree } from "../components/PageTree"
 import { Button, SectionTitle } from "../components/ui"
 import { useCreatePage } from "../lib/useCreatePage"
 import { usePages } from "../lib/workspace"
@@ -9,23 +10,6 @@ import { usePages } from "../lib/workspace"
 export const Route = createFileRoute("/pages")({
   component: Pages,
 })
-
-function Tree({ nodes, depth = 0 }: { nodes: TreeNode[]; depth?: number }) {
-  return (
-    <ul>
-      {nodes.map((n) => (
-        <li
-          key={n.page.id}
-          style={{ paddingLeft: depth ? 16 : 0 }}
-          className={depth ? "border-l border-stone-200 dark:border-stone-700" : ""}
-        >
-          <PageRow page={n.page} />
-          {n.children.length > 0 && <Tree nodes={n.children} depth={depth + 1} />}
-        </li>
-      ))}
-    </ul>
-  )
-}
 
 function Pages() {
   const pages = usePages()
@@ -45,7 +29,7 @@ function Pages() {
       </div>
       {tree.length ? (
         <nav data-testid="page-tree" className="-mx-3">
-          <Tree nodes={tree} />
+          <PageTree nodes={tree} />
         </nav>
       ) : (
         <p className="text-sm text-stone-500">No pages yet.</p>

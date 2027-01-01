@@ -1,7 +1,7 @@
 import type { SearchHit, SearchResponse } from "@cnotes/shared"
 import { createFileRoute, Link } from "@tanstack/react-router"
 import { useEffect, useMemo, useState } from "react"
-import { pageTitle } from "../components/PageLink"
+import { PageName } from "../components/PageLink"
 import { api } from "../lib/api"
 import { usePages } from "../lib/workspace"
 
@@ -79,6 +79,7 @@ function Search() {
     }
   }, [q, navigate])
 
+  const emojiOf = (id: string) => pages.find((p) => p.id === id)?.emoji ?? ""
   const shownHits = q.trim() ? hits : null
   const fullTextOnly = (shownHits ?? []).filter((h) => !titleHits.some((t) => t.id === h.pageId))
 
@@ -104,7 +105,9 @@ function Search() {
                 params={{ pageId: p.id }}
                 className="block rounded-lg px-3 py-2 hover:bg-stone-100 dark:hover:bg-stone-800"
               >
-                <span className="block font-medium">{pageTitle(p)}</span>
+                <span className="block font-medium">
+                  <PageName page={p} />
+                </span>
                 {hit && <Snippet text={hit.snippet} />}
               </Link>
             </li>
@@ -117,7 +120,9 @@ function Search() {
               params={{ pageId: h.pageId }}
               className="block rounded-lg px-3 py-2 hover:bg-stone-100 dark:hover:bg-stone-800"
             >
-              <span className="block font-medium">{pageTitle(h)}</span>
+              <span className="block font-medium">
+                <PageName page={{ title: h.title, emoji: emojiOf(h.pageId) }} />
+              </span>
               <Snippet text={h.snippet} />
             </Link>
           </li>

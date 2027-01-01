@@ -6,6 +6,25 @@ export function pageTitle(p: Pick<PageMeta, "title">): string {
   return p.title.trim() || "Untitled"
 }
 
+/** Emoji and title as plain text, for places that can't hold elements. */
+export function pageLabel(p: Pick<PageMeta, "title" | "emoji">): string {
+  return p.emoji ? `${p.emoji} ${pageTitle(p)}` : pageTitle(p)
+}
+
+/** Emoji and title. Screen readers only hear the title. */
+export function PageName({ page }: { page: Pick<PageMeta, "title" | "emoji"> }) {
+  return (
+    <>
+      {page.emoji && (
+        <span aria-hidden className="mr-1.5">
+          {page.emoji}
+        </span>
+      )}
+      <span className={page.title.trim() ? "" : "text-stone-400"}>{pageTitle(page)}</span>
+    </>
+  )
+}
+
 export function OpenTasks({ count }: { count: number }) {
   if (!count) return null
   return (
@@ -25,7 +44,9 @@ export function PageRow({ page, extra }: { page: PageMeta; extra?: ReactNode }) 
       params={{ pageId: page.id }}
       className="flex min-h-12 items-center gap-2 rounded-lg px-3 hover:bg-stone-100 dark:hover:bg-stone-800"
     >
-      <span className={page.title.trim() ? "" : "text-stone-400"}>{pageTitle(page)}</span>
+      <span>
+        <PageName page={page} />
+      </span>
       {extra}
       <OpenTasks count={page.openTasks} />
     </Link>
