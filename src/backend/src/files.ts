@@ -77,6 +77,20 @@ export class FileStore {
     }))
   }
 
+  /** Makes an attachment belong to another page. */
+  move(id: string, pageId: string) {
+    this.db.prepare("UPDATE attachments SET page_id = ? WHERE id = ?").run(pageId, id)
+  }
+
+  /** Deletes an attachment, and its file unless the same file was also uploaded elsewhere. */
+  delete(id: string) {
+    const row = this.db.prepare("DELETE FROM attachments WHERE id = ? RETURNING sha256").get(id) as
+      { sha256: string } | undefined
+    if (!row) return
+    const shared = this.db.prepare("SELECT 1 FROM attachments WHERE sha256 = ?").get(row.sha256)
+    if (!shared) fs.rmSync(this.pathFor(row.sha256), { force: true })
+  }
+
   /**
    * Stores an upload. Images are auto-rotated, downscaled to a sensible size
    * and re-encoded, which also strips EXIF data such as GPS location.

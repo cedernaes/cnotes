@@ -61,6 +61,7 @@ export class SyncServer {
   store(documentName: string, document: Y.Doc, userId: string | null) {
     const ref = parseDocName(documentName)
     if (!ref) return
+    if (ref.kind === "page" && this.isDeleted(ref.pageId)) return
     if (ref.kind === "workspace") stampArchived(document, Date.now())
     const state = Buffer.from(Y.encodeStateAsUpdate(document))
     this.db
@@ -76,6 +77,10 @@ export class SyncServer {
     } catch (err) {
       this.log.error({ err, documentName }, "failed to update search index")
     }
+  }
+
+  private isDeleted(pageId: string): boolean {
+    return !!this.db.prepare("SELECT 1 FROM deleted_pages WHERE id = ?").get(pageId)
   }
 
   /** Loads a stored document without a live connection (export, tests). */

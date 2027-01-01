@@ -56,6 +56,8 @@ WEB_ROOT=../frontend/dist/client pnpm start   # http://localhost:3000
   document and its content synced.
 - The server stores documents in SQLite and derives the `pages` table and the full-text index
   (`search_fts`, trigram tokenizer) from them. Those can always be rebuilt from the documents.
+- The server notes when a page was archived (`archivedAt`) and deletes it permanently after `ARCHIVE_DAYS`.
+  Deleted ids stay in `deleted_pages`, so a device that was offline can't bring the content back.
 - Photos and files are uploaded over HTTP, stored by content hash in `DATA_DIR/files`, and referenced
   from the page content by id. Photos are resized and stripped of EXIF (location) data.
 

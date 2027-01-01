@@ -6,6 +6,9 @@ export const WORKSPACE_DOC = "workspace"
 /** Field in a page document that holds the TipTap/ProseMirror content. */
 export const CONTENT_FIELD = "content"
 
+/** Archived pages are deleted permanently after this many days. */
+export const ARCHIVE_DAYS = 30
+
 const PAGE_ID_RE = /^[A-Za-z0-9_-]{8,64}$/
 
 export function isPageId(id: string): boolean {

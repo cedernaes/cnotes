@@ -77,6 +77,13 @@ const MIGRATIONS: string[] = [
     tokenize = 'trigram remove_diacritics 1'
   );
   `,
+  `
+  -- Permanently deleted pages. Devices may still send content for them, which is ignored.
+  CREATE TABLE deleted_pages (
+    id TEXT PRIMARY KEY,
+    deleted_at INTEGER NOT NULL
+  );
+  `,
 ]
 
 export function openDb(dataDir: string | ":memory:"): DB {
