@@ -9,6 +9,7 @@ import fastifyStatic from "@fastify/static"
 import type { TypeBoxTypeProvider } from "@fastify/type-provider-typebox"
 import { HealthResponse, MAX_UPLOAD_BYTES } from "@cnotes/shared"
 import Fastify from "fastify"
+import { ArchiveCleaner } from "./archive"
 import { AuthService } from "./auth"
 import { BackupScheduler } from "./backup"
 import type { Config } from "./config"
@@ -23,7 +24,7 @@ import { searchRoutes } from "./routes/search"
 import { loadSecretKey, randomId } from "./secrets"
 import { SYNC_PATH, SyncServer } from "./sync"
 
-export async function buildApp(config: Config, opts: { backups?: boolean } = {}) {
+export async function buildApp(config: Config, opts: { scheduledJobs?: boolean } = {}) {
   const app = Fastify({
     logger: { level: config.logLevel },
     trustProxy: config.trustProxy,
@@ -175,16 +176,21 @@ export async function buildApp(config: Config, opts: { backups?: boolean } = {})
     hour: config.backupHour,
     keep: config.backupKeep,
   })
-  if (opts.backups !== false) backups.start()
+  const archive = new ArchiveCleaner(db, sync, files, app.log)
+  if (opts.scheduledJobs !== false) {
+    backups.start()
+    archive.start()
+  }
 
   app.addHook("onClose", async () => {
     backups.stop()
+    archive.stop()
     await sync.close()
     db.close()
   })
 
   return Object.assign(app, {
-    cnotes: { db, auth, sync, files, projection, backups, getSetupToken },
+    cnotes: { db, auth, sync, files, projection, backups, archive, getSetupToken },
   })
 }
 

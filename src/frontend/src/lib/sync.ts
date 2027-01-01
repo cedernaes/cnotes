@@ -26,6 +26,8 @@ class SyncManager {
   private socket: HocuspocusProviderWebsocket | null = null
   private handles = new Map<string, { handle: DocHandle; refs: number }>()
   private listeners = new Set<() => void>()
+  /** Documents whose local copy goes away once they are closed. */
+  private forgotten = new Set<string>()
   private status: SyncStatus = { connection: "connecting", unsynced: 0 }
   onSessionEnded: (() => void) | null = null
 
@@ -84,6 +86,12 @@ class SyncManager {
     this.handles.get(name)?.handle.provider.attach()
   }
 
+  /** Deletes the local copy of a document that no longer exists. If it's open, once it's closed. */
+  forget(name: string) {
+    if (this.handles.has(name)) this.forgotten.add(name)
+    else indexedDB.deleteDatabase(DB_PREFIX + name)
+  }
+
   release(name: string) {
     const entry = this.handles.get(name)
     if (!entry) return
@@ -96,11 +104,13 @@ class SyncManager {
       if (!e || e.refs > 0) return
       const { provider, persistence } = e.handle
       const published = provider.isAttached
-      if (published && provider.hasUnsyncedChanges) return this.release(name)
+      const keep = published && !this.forgotten.has(name)
+      if (keep && provider.hasUnsyncedChanges) return this.release(name)
       provider.destroy()
-      void (published ? persistence.destroy() : persistence.clearData())
+      void (keep ? persistence.destroy() : persistence.clearData())
       e.handle.doc.destroy()
       this.handles.delete(name)
+      this.forgotten.delete(name)
       this.recount()
     }, 10_000)
   }
@@ -126,6 +136,7 @@ class SyncManager {
       handle.doc.destroy()
     }
     this.handles.clear()
+    this.forgotten.clear()
     this.socket?.destroy()
     this.socket = null
     // Also remove copies of pages that are not open right now.

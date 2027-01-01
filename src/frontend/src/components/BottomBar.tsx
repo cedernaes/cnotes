@@ -45,7 +45,7 @@ export function BottomBar() {
             label="Pages"
             icon="M6 3h9l5 5v13H6zM14 3v6h6M9 13h8M9 17h8"
             // A page belongs under Pages, however you got to it.
-            active={path === "/pages" || path === "/archived" || path.startsWith("/p/")}
+            active={path === "/pages" || path === "/deleted" || path.startsWith("/p/")}
           />
           <Tab
             to="/search"

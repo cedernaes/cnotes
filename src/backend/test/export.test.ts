@@ -10,6 +10,7 @@ const page: PageMeta = {
   parentId: null,
   order: "a0",
   archived: false,
+  archivedAt: 0,
   createdAt: 0,
   createdBy: "",
   updatedAt: 0,

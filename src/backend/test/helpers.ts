@@ -18,7 +18,7 @@ export async function makeApp(overrides: Partial<Config> = {}) {
       setupToken: SETUP_TOKEN,
       ...overrides,
     },
-    { backups: false },
+    { scheduledJobs: false },
   )
   const cleanup = async () => {
     await app.close()

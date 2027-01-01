@@ -10,7 +10,7 @@ import { SearchResults } from "./SearchResults"
 import { Button } from "./ui"
 
 /**
- * The panel on wide screens: search, the page hierarchy with the open page highlighted, archive
+ * The panel on wide screens: search, the page hierarchy with the open page highlighted, deleted pages
  * and settings. Small screens have the bottom bar instead.
  */
 export function PageSidebar() {
@@ -75,7 +75,7 @@ export function PageSidebar() {
         <div className="flex justify-between text-muted">
           <SidebarLink to="/settings" label="Settings" icon={SETTINGS_ICON} />
           {archivedCount > 0 && (
-            <SidebarLink to="/archived" label={`Archived (${archivedCount})`} />
+            <SidebarLink to="/deleted" label={`Recently deleted (${archivedCount})`} />
           )}
         </div>
       </div>
@@ -88,7 +88,7 @@ function SidebarLink({
   label,
   icon,
 }: {
-  to: "/" | "/archived" | "/settings"
+  to: "/" | "/deleted" | "/settings"
   label: string
   icon?: string
 }) {

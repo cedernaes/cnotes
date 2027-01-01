@@ -5,7 +5,7 @@ import type { DB } from "./db"
 
 /**
  * Daily online backup of the SQLite database into DATA_DIR/backups.
- * Attachments in DATA_DIR/files never change once written, so copying that
+ * Attachments in DATA_DIR/files never change once written (only go away with their page), so copying that
  * folder (and secret.key) off the server alongside the backups is enough.
  */
 export class BackupScheduler {
