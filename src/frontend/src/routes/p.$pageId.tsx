@@ -23,6 +23,7 @@ import { useUser } from "../lib/auth"
 import { useDraft } from "../lib/draft"
 import { useMarkOpened } from "../lib/opened"
 import { sync } from "../lib/sync"
+import { timeLeft } from "../lib/timeLeft"
 import { useDoc, useProviderSynced } from "../lib/useDoc"
 import { useCreatePage } from "../lib/useCreatePage"
 import { useUsers } from "../lib/users"
@@ -255,7 +256,11 @@ function PageView({
         )}
       </div>
       <p className="text-xs text-muted">
-        {page.archived && <span className="mr-2 rounded px-1.5 py-0.5 bg-selected">Archived</span>}
+        {page.archived && (
+          <span className="mr-2 rounded px-1.5 py-0.5 bg-selected">
+            Archived · {timeLeft(page)}
+          </span>
+        )}
         {pinned && (
           <span className="mr-2 inline-flex items-center gap-1">
             <Pin className="h-3 w-3" aria-hidden />

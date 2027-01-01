@@ -1,6 +1,8 @@
+import { ARCHIVE_DAYS } from "@cnotes/shared"
 import { createFileRoute } from "@tanstack/react-router"
 import { useMemo } from "react"
 import { PageRow } from "../components/PageLink"
+import { timeLeft } from "../lib/timeLeft"
 import { usePages, useWorkspaceReady } from "../lib/workspace"
 
 export const Route = createFileRoute("/archived")({
@@ -11,7 +13,10 @@ function Archived() {
   const pages = usePages()
   const ready = useWorkspaceReady()
   const archived = useMemo(
-    () => pages.filter((p) => p.archived).sort((a, b) => b.updatedAt - a.updatedAt),
+    () =>
+      pages
+        .filter((p) => p.archived)
+        .sort((a, b) => (b.archivedAt || Infinity) - (a.archivedAt || Infinity) || 0),
     [pages],
   )
   return (
@@ -19,13 +24,18 @@ function Archived() {
       <div>
         <h1 className="text-2xl font-semibold">Archived pages</h1>
         <p className="text-sm text-muted">
-          Open a page and choose “Restore from archive” in its menu to bring it back.
+          Pages are deleted permanently after {ARCHIVE_DAYS} days in the archive. Open a page and
+          choose “Restore from archive” in its menu to bring it back.
         </p>
       </div>
       {archived.length ? (
         <div data-testid="archived" className="-mx-3">
           {archived.map((p) => (
-            <PageRow key={p.id} page={p} />
+            <PageRow
+              key={p.id}
+              page={p}
+              extra={<span className="ml-auto shrink-0 text-xs text-muted">{timeLeft(p)}</span>}
+            />
           ))}
         </div>
       ) : (
