@@ -39,6 +39,9 @@ body {
 .cnotes-editor h3 {
   @apply mt-4 text-lg font-semibold;
 }
+.cnotes-editor h4 {
+  @apply mt-4 font-semibold;
+}
 .cnotes-editor ul:not([data-type="taskList"]) {
   @apply list-disc pl-6;
 }

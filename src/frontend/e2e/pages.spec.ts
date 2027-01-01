@@ -311,6 +311,21 @@ test("page icon: search, pick, show everywhere and remove", async ({ page }) => 
   await expect(page.getByRole("button", { name: "Add icon" })).toBeVisible()
 })
 
+test("# to #### make headings of level 1 to 4", async ({ page }) => {
+  await newPage(page, unique("Headings"))
+  const editor = page.getByTestId("editor")
+  await editor.click()
+  for (const level of [1, 2, 3, 4]) {
+    await page.keyboard.type(`${"#".repeat(level)} Level ${level}`)
+    await expect(editor.locator(`h${level}`)).toHaveText(`Level ${level}`)
+    await page.keyboard.press("Enter")
+  }
+  await page.keyboard.type("Plain text")
+  await expect(editor.locator(":scope > p").first()).toHaveText("Plain text")
+  await page.reload()
+  await expect(editor.locator("h4")).toHaveText("Level 4")
+})
+
 test("an emoji in the title becomes an icon", async ({ page }) => {
   const title = unique("Garden")
   await newPage(page, `🌱 ${title}`)

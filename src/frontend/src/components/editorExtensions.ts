@@ -51,7 +51,7 @@ export function editorExtensions(handle: DocHandle, user: { name: string; color:
       // Undo history comes from Yjs (Collaboration), so each person undoes only their own edits.
       undoRedo: false,
       link: { openOnClick: true, autolink: true, defaultProtocol: "https" },
-      heading: { levels: [1, 2, 3] },
+      heading: { levels: [1, 2, 3, 4] },
     }),
     TaskList,
     TaskItem.configure({ nested: true }),
