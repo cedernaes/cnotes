@@ -145,8 +145,39 @@ test("page overview: a screen on phones, left panel on wide screens", async ({ p
   await expect(childLink).toHaveCount(0)
   await page.reload()
   await expect(fold).toHaveAttribute("aria-expanded", "false")
-  await page.getByRole("main").getByRole("link", { name: child }).click()
+  const breadcrumb = page.getByRole("navigation", { name: "Breadcrumb" })
+  await breadcrumb.getByRole("button", { name: parent }).click()
+  await breadcrumb.getByRole("link", { name: child }).click()
   await expect(childLink).toHaveAttribute("aria-current", "page")
+})
+
+test("the open page in the breadcrumb lists its subpages", async ({ page }) => {
+  const parent = unique("Recipes")
+  const child = unique("Pancakes")
+  const url = await newPage(page, parent)
+  const breadcrumb = page.getByRole("navigation", { name: "Breadcrumb" })
+  // Nothing to list yet.
+  await expect(breadcrumb.getByRole("button")).toHaveCount(0)
+  await page.getByRole("button", { name: "Page actions" }).click()
+  await page.getByRole("menuitem", { name: "Add subpage" }).click()
+  await page.getByLabel("Page title").fill(child)
+  await page.goto(url)
+
+  const current = breadcrumb.getByRole("button", { name: parent })
+  const list = breadcrumb.getByRole("list", { name: "Subpages" })
+  await current.click()
+  await expect(list.getByRole("link")).toHaveText([child])
+  await page.keyboard.press("Escape")
+  await expect(list).toHaveCount(0)
+  await expect(current).toBeFocused()
+  await current.click()
+  await page.getByTestId("editor").click()
+  await expect(list).toHaveCount(0)
+
+  await current.click()
+  await list.getByRole("link", { name: child }).click()
+  await expect(page.getByLabel("Page title")).toHaveValue(child)
+  await expect(list).toHaveCount(0)
 })
 
 test("bottom bar on phones: stays on every tab, hides while writing", async ({ page }) => {

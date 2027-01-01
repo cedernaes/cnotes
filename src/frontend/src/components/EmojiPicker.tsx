@@ -1,5 +1,6 @@
 import { firstEmoji, splitLeadingEmoji, type PageMeta } from "@cnotes/shared"
-import { useEffect, useRef, useState } from "react"
+import { useCallback, useRef, useState } from "react"
+import { useDismiss } from "../lib/useDismiss"
 
 // A short household selection; any other emoji can be typed or pasted.
 const COMMON = [
@@ -27,23 +28,12 @@ export function EmojiPicker({
   // Pages from before emojis had their own field have it typed in the title.
   const inTitle = splitLeadingEmoji(page.title)
 
-  useEffect(() => {
-    if (!open) return
-    const onPointerDown = (e: PointerEvent) => {
-      if (!root.current?.contains(e.target as Node)) setOpen(false)
-    }
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return
-      setOpen(false)
-      button.current?.focus()
-    }
-    document.addEventListener("pointerdown", onPointerDown)
-    document.addEventListener("keydown", onKeyDown)
-    return () => {
-      document.removeEventListener("pointerdown", onPointerDown)
-      document.removeEventListener("keydown", onKeyDown)
-    }
-  }, [open])
+  useDismiss(
+    open,
+    useCallback(() => setOpen(false), []),
+    root,
+    button,
+  )
 
   const choose = (patch: { emoji: string; title?: string }) => {
     onChange(patch)

@@ -8,9 +8,10 @@ import {
 } from "@cnotes/shared"
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
 import { useEffect, useMemo, useRef, useState } from "react"
+import { Breadcrumb } from "../components/Breadcrumb"
 import { Editor } from "../components/Editor"
 import { EmojiPicker } from "../components/EmojiPicker"
-import { pageLabel, PageName } from "../components/PageLink"
+import { pageLabel } from "../components/PageLink"
 import { Button, formatRelative } from "../components/ui"
 import { useUser } from "../lib/auth"
 import { useMarkOpened } from "../lib/opened"
@@ -67,7 +68,7 @@ function PageView({ page, pages, isNew }: { page: PageMeta; pages: PageMeta[]; i
   const titleRef = useRef<HTMLTextAreaElement>(null)
 
   const path = useMemo(() => pagePath(pages, page.id).slice(0, -1), [pages, page.id])
-  const children = useMemo(
+  const subpages = useMemo(
     () => pages.filter((p) => p.parentId === page.id && !p.archived).sort(compareSiblings),
     [pages, page.id],
   )
@@ -101,34 +102,7 @@ function PageView({ page, pages, isNew }: { page: PageMeta; pages: PageMeta[]; i
 
   return (
     <article className="space-y-2">
-      <nav aria-label="Breadcrumb" className="text-sm text-stone-500">
-        <ol className="flex flex-wrap gap-x-1">
-          <li className="flex gap-1">
-            <Link to="/" className="hover:underline">
-              Home
-            </Link>
-            <span aria-hidden>/</span>
-          </li>
-          {path.map((p) => (
-            <li key={p.id} className="flex min-w-0 gap-1">
-              <Link
-                to="/p/$pageId"
-                params={{ pageId: p.id }}
-                className="min-w-0 truncate hover:underline"
-              >
-                <PageName page={p} />
-              </Link>
-              <span aria-hidden>/</span>
-            </li>
-          ))}
-          <li
-            aria-current="page"
-            className="min-w-0 truncate font-medium text-stone-700 dark:text-stone-300"
-          >
-            <PageName page={page} />
-          </li>
-        </ol>
-      </nav>
+      <Breadcrumb path={path} page={page} subpages={subpages} />
       <div className="flex items-start gap-2">
         <EmojiPicker page={page} onChange={(patch) => updatePage(page.id, user.id, patch)} />
         <textarea
@@ -214,26 +188,6 @@ function PageView({ page, pages, isNew }: { page: PageMeta; pages: PageMeta[]; i
         </p>
       )}
       {handle && <Editor handle={handle} pageId={page.id} user={user} autoFocus={false} />}
-      {children.length > 0 && (
-        <section className="border-t border-stone-200 pt-3 dark:border-stone-800">
-          <h2 className="mb-1 text-xs font-semibold uppercase tracking-wide text-stone-500">
-            Subpages
-          </h2>
-          <ul>
-            {children.map((c) => (
-              <li key={c.id}>
-                <Link
-                  to="/p/$pageId"
-                  params={{ pageId: c.id }}
-                  className="block py-1.5 underline-offset-2 hover:underline"
-                >
-                  <PageName page={c} />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
     </article>
   )
 }
