@@ -1,12 +1,14 @@
 import { CONTENT_FIELD, countTasks, FILE_URL_PREFIX, type Attachment } from "@cnotes/shared"
 import type { Editor as TiptapEditor } from "@tiptap/core"
 import { EditorContent, useEditor, useEditorState } from "@tiptap/react"
-import { useEffect, useRef, useState, type ReactNode } from "react"
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { ApiError } from "../lib/api"
 import { userColor } from "../lib/ids"
 import type { DocHandle } from "../lib/sync"
+import { useDismiss } from "../lib/useDismiss"
 import { touchPage, updatePage } from "../lib/workspace"
 import { editorExtensions, looksLikeMarkdown } from "./editorExtensions"
+import { activeHeading, HeadingButton, HeadingMenu } from "./HeadingMenu"
 import { ErrorText } from "./ui"
 
 interface Props {
@@ -106,10 +108,17 @@ export function Editor({ handle, pageId, user, autoFocus }: Props) {
     selector: ({ editor: e }) => ({
       taskList: e?.isActive("taskList") ?? false,
       bulletList: e?.isActive("bulletList") ?? false,
-      heading: e?.isActive("heading", { level: 2 }) ?? false,
+      heading: e ? activeHeading(e) : null,
       bold: e?.isActive("bold") ?? false,
     }),
   })
+
+  // Where the heading menu opens, or null while it is closed.
+  const [headingMenuLeft, setHeadingMenuLeft] = useState<number | null>(null)
+  const toolbar = useRef<HTMLDivElement>(null)
+  const headingButton = useRef<HTMLButtonElement>(null)
+  const closeHeadingMenu = useCallback(() => setHeadingMenuLeft(null), [setHeadingMenuLeft])
+  useDismiss(headingMenuLeft !== null, closeHeadingMenu, toolbar, headingButton)
 
   // Keep the open-task count (shown in page lists) and "last edited" in the workspace.
   const [doneCount, setDoneCount] = useState(0)
@@ -175,51 +184,74 @@ export function Editor({ handle, pageId, user, autoFocus }: Props) {
 
   return (
     <div>
-      <div className="sticky top-[calc(env(safe-area-inset-top)+2.6rem)] z-10 -mx-4 mb-2 flex gap-1 overflow-x-auto lg:-mx-8 lg:px-7 border-b px-3 py-1.5 backdrop-blur border-line bg-canvas/95">
-        <Tool
-          label="Checklist"
-          active={state?.taskList}
-          onClick={() => editor?.chain().focus().toggleTaskList().run()}
+      <div
+        ref={toolbar}
+        className="sticky top-[calc(env(safe-area-inset-top)+2.6rem)] z-10 -mx-4 mb-2 border-b border-line bg-canvas/95 backdrop-blur lg:-mx-8"
+      >
+        {/* The menu is outside the scrolling row, which would cut it off. */}
+        <div
+          className="flex gap-1 overflow-x-auto px-3 py-1.5 lg:px-7"
+          onScroll={closeHeadingMenu}
+          onClickCapture={(e) => {
+            if (!headingButton.current?.contains(e.target as Node)) closeHeadingMenu()
+          }}
         >
-          <path d="M4 6l2 2 3-3M4 13l2 2 3-3M12 7h8M12 14h8M4 19h.01M12 19h8" />
-        </Tool>
-        <Tool
-          label="Bullet list"
-          active={state?.bulletList}
-          onClick={() => editor?.chain().focus().toggleBulletList().run()}
-        >
-          <path d="M5 6h.01M5 12h.01M5 18h.01M9 6h11M9 12h11M9 18h11" />
-        </Tool>
-        <Tool
-          label="Heading"
-          active={state?.heading}
-          onClick={() => editor?.chain().focus().toggleHeading({ level: 2 }).run()}
-        >
-          <path d="M5 5v14M15 5v14M5 12h10M19 19v-7l-2 1" />
-        </Tool>
-        <Tool
-          label="Bold"
-          active={state?.bold}
-          onClick={() => editor?.chain().focus().toggleBold().run()}
-        >
-          <path d="M7 5h6a3.5 3.5 0 0 1 0 7H7zM7 12h7a3.5 3.5 0 0 1 0 7H7z" />
-        </Tool>
-        <Tool label="Add photo" onClick={() => photoInput.current?.click()}>
-          <path d="M4 7h3l2-2h6l2 2h3v12H4zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z" />
-        </Tool>
-        <Tool label="Attach file" onClick={() => fileInput.current?.click()}>
-          <path d="M20 11l-8.5 8.5a5 5 0 0 1-7-7L13 4a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L14 7" />
-        </Tool>
-        {doneCount > 0 && (
-          <button
-            type="button"
-            onClick={() => editor && clearCheckedItems(editor)}
-            aria-label={`Clear checked (${doneCount})`}
-            title="Remove checked items"
-            className="ml-auto shrink-0 rounded-lg px-2 text-sm text-muted hover:bg-surface"
+          <Tool
+            label="Checklist"
+            active={state?.taskList}
+            onClick={() => editor?.chain().focus().toggleTaskList().run()}
           >
-            Clear ✓ {doneCount}
-          </button>
+            <path d="M4 6l2 2 3-3M4 13l2 2 3-3M12 7h8M12 14h8M4 19h.01M12 19h8" />
+          </Tool>
+          <Tool
+            label="Bullet list"
+            active={state?.bulletList}
+            onClick={() => editor?.chain().focus().toggleBulletList().run()}
+          >
+            <path d="M5 6h.01M5 12h.01M5 18h.01M9 6h11M9 12h11M9 18h11" />
+          </Tool>
+          <HeadingButton
+            ref={headingButton}
+            level={state?.heading ?? null}
+            open={headingMenuLeft !== null}
+            onClick={() => {
+              const left = headingButton.current?.getBoundingClientRect().left ?? 0
+              const toolbarLeft = toolbar.current?.getBoundingClientRect().left ?? 0
+              setHeadingMenuLeft((open) => (open === null ? left - toolbarLeft : null))
+            }}
+          />
+          <Tool
+            label="Bold"
+            active={state?.bold}
+            onClick={() => editor?.chain().focus().toggleBold().run()}
+          >
+            <path d="M7 5h6a3.5 3.5 0 0 1 0 7H7zM7 12h7a3.5 3.5 0 0 1 0 7H7z" />
+          </Tool>
+          <Tool label="Add photo" onClick={() => photoInput.current?.click()}>
+            <path d="M4 7h3l2-2h6l2 2h3v12H4zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z" />
+          </Tool>
+          <Tool label="Attach file" onClick={() => fileInput.current?.click()}>
+            <path d="M20 11l-8.5 8.5a5 5 0 0 1-7-7L13 4a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L14 7" />
+          </Tool>
+          {doneCount > 0 && (
+            <button
+              type="button"
+              onClick={() => editor && clearCheckedItems(editor)}
+              aria-label={`Clear checked (${doneCount})`}
+              title="Remove checked items"
+              className="ml-auto shrink-0 rounded-lg px-2 text-sm text-muted hover:bg-surface"
+            >
+              Clear ✓ {doneCount}
+            </button>
+          )}
+        </div>
+        {editor && headingMenuLeft !== null && (
+          <HeadingMenu
+            editor={editor}
+            level={state?.heading ?? null}
+            left={headingMenuLeft}
+            onClose={closeHeadingMenu}
+          />
         )}
       </div>
       <input
