@@ -16,6 +16,7 @@ function page(id: string, parentId: string | null, extra: Partial<PageMeta> = {}
   return {
     id,
     title: id,
+    icon: "",
     emoji: "",
     parentId,
     order: "a0",

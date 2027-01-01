@@ -46,7 +46,7 @@ export function PageSidebar() {
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search all pages"
           aria-label="Search"
-          className="block min-h-9 w-full rounded-lg border border-stone-300 bg-white px-3 text-sm dark:border-stone-600 dark:bg-stone-800"
+          className="block min-h-9 w-full rounded-lg border px-3 text-sm border-line bg-surface"
         />
       </div>
       {searching ? (
@@ -56,21 +56,19 @@ export function PageSidebar() {
       ) : (
         <nav ref={ref} aria-label="Page overview" className="flex-1 overflow-y-auto px-2 pb-2">
           <SidebarLink to="/" label="Home" icon={HOME_ICON} />
-          <h2 className="px-2 pt-4 pb-2 text-xs font-semibold uppercase tracking-wide text-stone-500">
-            Pages
-          </h2>
+          <h2 className="px-2 pt-4 pb-2 text-sm font-medium text-muted">Pages</h2>
           {tree.length ? (
             <PageTree nodes={tree} currentId={pageId} />
           ) : (
-            <p className="px-2 text-stone-500">No pages yet.</p>
+            <p className="px-2 text-muted">No pages yet.</p>
           )}
         </nav>
       )}
-      <div className="border-t border-stone-200 p-2 dark:border-stone-800">
+      <div className="border-t p-2 border-line">
         <Button variant="ghost" className="w-full" onClick={() => createPage()}>
           + New page
         </Button>
-        <div className="flex justify-between text-stone-500">
+        <div className="flex justify-between text-muted">
           <SidebarLink to="/settings" label="Settings" icon={SETTINGS_ICON} />
           {archivedCount > 0 && (
             <SidebarLink to="/archived" label={`Archived (${archivedCount})`} />
@@ -94,8 +92,8 @@ function SidebarLink({
     <Link
       to={to}
       activeOptions={{ exact: true }}
-      activeProps={{ className: "bg-amber-100 font-semibold dark:bg-amber-900/60" }}
-      inactiveProps={{ className: "hover:bg-stone-200/70 dark:hover:bg-stone-800" }}
+      activeProps={{ className: "font-semibold bg-selected" }}
+      inactiveProps={{ className: "hover:bg-surface" }}
       className="flex min-h-9 items-center gap-2 rounded-lg px-2"
     >
       {icon && (

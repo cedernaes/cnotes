@@ -7,11 +7,12 @@ import {
   type PageMeta,
 } from "@cnotes/shared"
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
+import { Pin } from "lucide-react"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { Breadcrumb } from "../components/Breadcrumb"
 import { Editor } from "../components/Editor"
-import { EmojiPicker } from "../components/EmojiPicker"
-import { pageLabel } from "../components/PageLink"
+import { IconPicker } from "../components/IconPicker"
+import { pageTitle } from "../components/PageLink"
 import { Button, formatRelative } from "../components/ui"
 import { useUser } from "../lib/auth"
 import { useMarkOpened } from "../lib/opened"
@@ -104,7 +105,7 @@ function PageView({ page, pages, isNew }: { page: PageMeta; pages: PageMeta[]; i
     <article className="space-y-2">
       <Breadcrumb path={path} page={page} subpages={subpages} />
       <div className="flex items-start gap-2">
-        <EmojiPicker page={page} onChange={(patch) => updatePage(page.id, user.id, patch)} />
+        <IconPicker page={page} onChange={(patch) => updatePage(page.id, user.id, patch)} />
         <textarea
           ref={titleRef}
           aria-label="Page title"
@@ -120,7 +121,7 @@ function PageView({ page, pages, isNew }: { page: PageMeta; pages: PageMeta[]; i
               ;(document.querySelector(".cnotes-editor") as HTMLElement | null)?.focus()
             }
           }}
-          className="min-w-0 flex-1 resize-none overflow-hidden bg-transparent pt-1 text-2xl font-semibold outline-none placeholder:text-stone-400"
+          className="min-w-0 flex-1 resize-none overflow-hidden bg-transparent pt-1 text-2xl font-semibold outline-none placeholder:text-muted"
         />
         <div className="relative">
           <Button
@@ -139,7 +140,7 @@ function PageView({ page, pages, isNew }: { page: PageMeta; pages: PageMeta[]; i
           {menuOpen && (
             <div
               role="menu"
-              className="absolute right-0 z-30 mt-1 w-56 overflow-hidden rounded-xl border border-stone-200 bg-white py-1 shadow-lg dark:border-stone-700 dark:bg-stone-800"
+              className="absolute right-0 z-30 mt-1 w-56 overflow-hidden rounded-xl border py-1 shadow-lg border-line bg-surface"
               onClick={() => setMenuOpen(false)}
             >
               <MenuItem onClick={() => setPinned(page.id, !pinned)}>
@@ -166,13 +167,14 @@ function PageView({ page, pages, isNew }: { page: PageMeta; pages: PageMeta[]; i
           )}
         </div>
       </div>
-      <p className="text-xs text-stone-500">
-        {page.archived && (
-          <span className="mr-2 rounded bg-stone-200 px-1.5 py-0.5 dark:bg-stone-700">
-            Archived
+      <p className="text-xs text-muted">
+        {page.archived && <span className="mr-2 rounded px-1.5 py-0.5 bg-selected">Archived</span>}
+        {pinned && (
+          <span className="mr-2 inline-flex items-center gap-1">
+            <Pin className="h-3 w-3" aria-hidden />
+            Pinned
           </span>
         )}
-        {pinned && <span className="mr-2">📌 Pinned</span>}
         {page.updatedAt > 0 && (
           <>
             Edited {formatRelative(page.updatedAt)}
@@ -182,7 +184,7 @@ function PageView({ page, pages, isNew }: { page: PageMeta; pages: PageMeta[]; i
       </p>
       {moving && <MoveDialog page={page} pages={pages} onClose={() => setMoving(false)} />}
       {notDownloaded && (
-        <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-100">
+        <p className="rounded-lg p-3 text-sm bg-selected text-ink">
           This page hasn’t been downloaded to this device yet. It will appear when you’re back
           online. Tip: pin pages you need offline.
         </p>
@@ -197,7 +199,7 @@ function MenuItem({ onClick, children }: { onClick: () => void; children: string
     <button
       role="menuitem"
       onClick={onClick}
-      className="block min-h-11 w-full px-4 text-left text-sm hover:bg-stone-100 dark:hover:bg-stone-700"
+      className="block min-h-11 w-full px-4 text-left text-sm hover:bg-selected"
     >
       {children}
     </button>
@@ -216,19 +218,19 @@ function MoveDialog({
   const user = useUser()
   const options = pages
     .filter((p) => !p.archived && !isSelfOrDescendant(pages, page.id, p.id))
-    .map((p) => ({ id: p.id, label: pagePath(pages, p.id).map(pageLabel).join(" / ") }))
+    .map((p) => ({ id: p.id, label: pagePath(pages, p.id).map(pageTitle).join(" / ") }))
     .sort((a, b) => a.label.localeCompare(b.label))
   const [target, setTarget] = useState(page.parentId ?? "")
   return (
-    <div className="space-y-2 rounded-xl border border-stone-200 bg-white p-3 dark:border-stone-700 dark:bg-stone-800">
+    <div className="space-y-2 rounded-xl border p-3 border-line bg-surface">
       <label className="block text-sm font-medium" htmlFor="move-target">
-        Move “{pageLabel(page)}” to
+        Move “{pageTitle(page)}” to
       </label>
       <select
         id="move-target"
         value={target}
         onChange={(e) => setTarget(e.target.value)}
-        className="block min-h-11 w-full rounded-lg border border-stone-300 bg-white px-2 dark:border-stone-600 dark:bg-stone-900"
+        className="block min-h-11 w-full rounded-lg border px-2 border-line bg-canvas"
       >
         <option value="">Top level</option>
         {options.map((o) => (

@@ -60,7 +60,7 @@ export function SetupScreen({ tokenRequired }: { tokenRequired: boolean }) {
 
   return (
     <Shell title={`Welcome to ${APP_NAME}`}>
-      <p className="text-center text-sm text-stone-600 dark:text-stone-300">
+      <p className="text-center text-sm text-muted">
         Create the first account. You can add the rest of the household afterwards.
       </p>
       <form onSubmit={onSubmit} className="space-y-4">
@@ -257,7 +257,7 @@ function Enroll({
         <a href={step.otpauthUrl} className="block text-center font-medium underline">
           Open authenticator app
         </a>
-        <p className="break-all text-center font-mono text-xs text-stone-500">{step.secret}</p>
+        <p className="break-all text-center font-mono text-xs text-muted">{step.secret}</p>
       </Card>
       <form
         onSubmit={(e) => {
@@ -286,7 +286,7 @@ function RecoveryCodes({ codes, onDone }: { codes: string[]; onDone: () => void 
   const [copied, setCopied] = useState(false)
   return (
     <Shell title="Save your recovery codes">
-      <p className="text-sm text-stone-600 dark:text-stone-300">
+      <p className="text-sm text-muted">
         If you lose your phone, each of these codes lets you sign in once instead of a two-factor
         code. Store them somewhere safe, for example in your password manager.
       </p>

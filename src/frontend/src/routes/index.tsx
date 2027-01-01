@@ -1,9 +1,10 @@
 import { pagePath, type PageMeta } from "@cnotes/shared"
 import { createFileRoute, Link } from "@tanstack/react-router"
 import { useMemo } from "react"
-import { OpenTasks, PageIcon, pageLabel, PageName, pageTitle } from "../components/PageLink"
+import { OpenTasks, PageIcon, pageTitle } from "../components/PageLink"
 import { formatRelative, SectionTitle } from "../components/ui"
 import { useUser } from "../lib/auth"
+import { greeting } from "../lib/greeting"
 import { isNews, useOpened } from "../lib/opened"
 import { useUsers } from "../lib/users"
 import { usePages, usePinned, useWorkspaceReady } from "../lib/workspace"
@@ -44,13 +45,15 @@ function Home() {
     [pages, user.id, opened],
   )
   const location = (p: PageMeta) => {
-    const above = pagePath(pages, p.id).slice(0, -1).map(pageLabel).join(" / ")
+    const above = pagePath(pages, p.id).slice(0, -1).map(pageTitle).join(" / ")
     return above && ` · in ${above}`
   }
 
   return (
     <div className="space-y-8">
-      <h1 className="sr-only">Home</h1>
+      <h1 className="pt-3 font-hand text-[1.7rem] leading-snug break-words lg:text-[2.6rem]">
+        {greeting(user.displayName)}
+      </h1>
       <section>
         <SectionTitle>Pinned</SectionTitle>
         {pinnedPages.length ? (
@@ -63,10 +66,10 @@ function Home() {
                 key={p.id}
                 to="/p/$pageId"
                 params={{ pageId: p.id }}
-                className="flex min-h-24 flex-col justify-between gap-2 rounded-xl border border-stone-200 bg-white p-3 shadow-sm hover:border-stone-400 dark:border-stone-700 dark:bg-stone-800 dark:hover:border-stone-500"
+                className="flex min-h-28 flex-col justify-between gap-2 rounded-xl border p-4 border-line bg-surface hover:border-muted"
               >
                 <span className="flex items-start">
-                  <span aria-hidden className="flex h-8 items-center text-2xl">
+                  <span aria-hidden className="flex h-6 items-center text-xl">
                     <PageIcon page={p} />
                   </span>
                   <OpenTasks count={p.openTasks} />
@@ -76,7 +79,7 @@ function Home() {
             ))}
           </div>
         ) : (
-          <p className="text-sm text-stone-500">
+          <p className="text-sm text-muted">
             {ready
               ? "Nothing pinned yet. Open a page and choose “Pin to Home” in its menu."
               : "Loading…"}
@@ -92,7 +95,7 @@ function Home() {
             detail={(p) => `${formatRelative(opened.pages[p.id]!)}${location(p)}`}
           />
         ) : (
-          ready && <p className="text-sm text-stone-500">Pages you open show up here.</p>
+          ready && <p className="text-sm text-muted">Pages you open show up here.</p>
         )}
       </section>
       {/* Last, so that the sections above stay in the same place when there's no news. */}
@@ -123,22 +126,20 @@ function PageList({
   testId: string
 }) {
   return (
-    <ul
-      data-testid={testId}
-      className="divide-y divide-stone-200 overflow-hidden rounded-xl border border-stone-200 bg-white dark:divide-stone-700 dark:border-stone-700 dark:bg-stone-800"
-    >
+    <ul data-testid={testId} className="divide-y border-y divide-line border-line">
       {pages.map((p) => (
         <li key={p.id}>
           <Link
             to="/p/$pageId"
             params={{ pageId: p.id }}
-            className="flex items-center gap-3 px-3 py-2.5 hover:bg-stone-100 dark:hover:bg-stone-700"
+            className="flex items-center gap-3.5 px-1 py-3 hover:bg-surface"
           >
+            <span aria-hidden className="text-lg">
+              <PageIcon page={p} />
+            </span>
             <span className="min-w-0 flex-1">
-              <span className="block truncate font-medium">
-                <PageName page={p} />
-              </span>
-              <span className="block truncate text-xs text-stone-500">{detail(p)}</span>
+              <span className="block truncate font-medium">{pageTitle(p)}</span>
+              <span className="block truncate text-xs text-muted">{detail(p)}</span>
             </span>
             <OpenTasks count={p.openTasks} />
           </Link>

@@ -89,33 +89,43 @@ test("Markdown shortcuts, subpages, move and archive", async ({ page }) => {
   await expect(tree.getByRole("link", { name: child })).toBeVisible()
 })
 
-test("page emoji shows before the title everywhere", async ({ page }) => {
-  // A page named the old way, with the emoji typed in the title.
-  const title = unique("Garden")
-  await newPage(page, `🌱 ${title}`)
-  await page.getByRole("button", { name: "Add emoji" }).click()
-  await page.getByRole("button", { name: "Move 🌱 here from the title" }).click()
-  await expect(page.getByLabel("Page title")).toHaveValue(title)
-  const breadcrumb = page.getByRole("navigation", { name: "Breadcrumb" })
-  await expect(breadcrumb).toContainText(`🌱${title}`)
+test("page icon: search, pick, show everywhere and remove", async ({ page }) => {
+  const title = unique("Kitchen")
+  await newPage(page, title)
+  await page.getByRole("button", { name: "Add icon" }).click()
+  const picker = page.getByRole("dialog", { name: "Page icon" })
+  // Swedish words work too, with or without the dots.
+  await picker.getByLabel("Search icons").fill("kylskap")
+  await expect(picker.getByRole("button", { pressed: false })).toHaveCount(1)
+  await picker.getByRole("button", { name: "refrigerator" }).click()
+  await expect(picker).toBeHidden()
 
-  await page.getByRole("button", { name: "Change emoji" }).click()
-  await page.getByLabel("Another emoji").fill("🇸🇪")
-  await expect(breadcrumb).toContainText(`🇸🇪${title}`)
-
-  await page.goto("/")
-  await expect(page.getByTestId("recent").getByRole("link", { name: title })).toContainText("🇸🇪")
+  const icon = ".lucide-refrigerator"
+  await expect(page.getByRole("navigation", { name: "Breadcrumb" }).locator(icon)).toBeVisible()
   const overview = await openOverview(page)
-  await expect(overview.getByRole("link", { name: title })).toContainText("🇸🇪")
+  await expect(overview.getByRole("link", { name: title }).locator(icon)).toBeVisible()
+  await page.goto("/")
+  const recent = page.getByTestId("recent").getByRole("link", { name: title })
+  await expect(recent.locator(icon)).toBeVisible()
   await page.getByRole("link", { name: "Search" }).click()
   await page.getByRole("searchbox", { name: "Search" }).fill(title)
   const result = page.getByTestId("search-results").getByRole("link", { name: title })
-  await expect(result).toContainText("🇸🇪")
+  await expect(result.locator(icon)).toBeVisible()
 
   await result.click()
-  await page.getByRole("button", { name: "Change emoji" }).click()
-  await page.getByRole("button", { name: "Remove emoji" }).click()
-  await expect(page.getByRole("button", { name: "Add emoji" })).toBeVisible()
+  await page.getByRole("button", { name: "Change icon" }).click()
+  await picker.getByRole("button", { name: "Remove icon" }).click()
+  await expect(page.getByRole("button", { name: "Add icon" })).toBeVisible()
+})
+
+test("an emoji in the title becomes an icon", async ({ page }) => {
+  const title = unique("Garden")
+  await newPage(page, `🌱 ${title}`)
+  await page.getByRole("button", { name: "Add icon" }).click()
+  await page.getByRole("button", { name: "Use 🌱 from the title as icon" }).click()
+  await expect(page.getByLabel("Page title")).toHaveValue(title)
+  const breadcrumb = page.getByRole("navigation", { name: "Breadcrumb" })
+  await expect(breadcrumb.locator(".lucide-sprout")).toBeVisible()
 })
 
 test("page overview: a screen on phones, left panel on wide screens", async ({ page }) => {

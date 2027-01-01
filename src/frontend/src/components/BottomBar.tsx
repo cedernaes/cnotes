@@ -24,14 +24,14 @@ export function BottomBar() {
           type="button"
           aria-label="New page"
           onClick={() => createPage()}
-          className="fixed right-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-20 flex h-14 w-14 items-center justify-center rounded-2xl bg-stone-900 text-white shadow-lg lg:hidden dark:bg-stone-100 dark:text-stone-900"
+          className="fixed right-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-20 flex h-14 w-14 items-center justify-center rounded-2xl shadow-lg lg:hidden bg-accent text-canvas"
         >
           <Icon path="M12 5v14M5 12h14" />
         </button>
       )}
       <nav
         aria-label="Main"
-        className="fixed inset-x-0 bottom-0 z-20 border-t border-stone-200 bg-stone-50/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden dark:border-stone-700 dark:bg-stone-900/95"
+        className="fixed inset-x-0 bottom-0 z-20 border-t pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden border-line bg-canvas/95"
       >
         <ul className="mx-auto grid max-w-2xl grid-cols-3">
           <Tab
@@ -83,19 +83,11 @@ function Tab({
         to={to}
         onClick={onClick}
         data-active={active || undefined}
-        className={`flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs ${
-          active
-            ? "font-semibold text-stone-900 dark:text-white"
-            : "text-stone-600 dark:text-stone-400"
+        className={`flex min-h-14 flex-col items-center justify-center gap-1 text-xs ${
+          active ? "font-semibold text-accent" : "text-muted"
         }`}
       >
-        <span
-          className={`flex h-7 w-14 items-center justify-center rounded-full ${
-            active ? "bg-amber-100 dark:bg-amber-900/60" : ""
-          }`}
-        >
-          <Icon path={icon} />
-        </span>
+        <Icon path={icon} />
         {label}
       </Link>
     </li>

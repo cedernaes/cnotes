@@ -16,7 +16,7 @@ export function Breadcrumb({
   subpages: PageMeta[]
 }) {
   return (
-    <nav aria-label="Breadcrumb" className="relative text-sm text-stone-500">
+    <nav aria-label="Breadcrumb" className="relative text-sm text-muted">
       <ol className="flex flex-wrap gap-x-1">
         <li className="flex gap-1">
           <Link to="/" className="hover:underline">
@@ -39,7 +39,7 @@ export function Breadcrumb({
         <li
           aria-current="page"
           // The button's padding is for the finger; the margin keeps the text in place.
-          className={`min-w-0 font-medium text-stone-700 lg:relative dark:text-stone-300 ${
+          className={`min-w-0 font-medium text-ink lg:relative ${
             subpages.length > 0 ? "-mx-1.5" : ""
           }`}
         >
@@ -74,7 +74,7 @@ function Subpages({ page, subpages }: { page: PageMeta; subpages: PageMeta[] }) 
         title="Show subpages"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className="-my-2 flex max-w-full items-center gap-1 rounded-lg px-1.5 py-2 hover:bg-stone-200 dark:hover:bg-stone-800"
+        className="-my-2 flex max-w-full items-center gap-1 rounded-lg px-1.5 py-2 hover:bg-surface"
       >
         <span className="min-w-0 truncate">
           <PageName page={page} />
@@ -95,14 +95,14 @@ function Subpages({ page, subpages }: { page: PageMeta; subpages: PageMeta[] }) 
       {open && (
         <ul
           aria-label="Subpages"
-          className="absolute top-full left-0 z-30 mt-2 max-h-80 w-72 max-w-full overflow-y-auto rounded-xl border border-stone-200 bg-white py-1 shadow-lg lg:max-w-none dark:border-stone-700 dark:bg-stone-800"
+          className="absolute top-full left-0 z-30 mt-2 max-h-80 w-72 max-w-full overflow-y-auto rounded-xl border border-line bg-surface py-1 shadow-lg lg:max-w-none"
         >
           {subpages.map((p) => (
             <li key={p.id}>
               <Link
                 to="/p/$pageId"
                 params={{ pageId: p.id }}
-                className="flex min-h-11 items-center px-4 hover:bg-stone-100 dark:hover:bg-stone-700"
+                className="flex min-h-11 items-center px-4 hover:bg-selected"
               >
                 <span className="min-w-0 truncate">
                   <PageName page={p} />
