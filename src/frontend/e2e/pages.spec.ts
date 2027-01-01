@@ -4,6 +4,7 @@ import { unzipSync } from "fflate"
 import {
   newPage,
   openOverview,
+  placeCursor,
   resizeViewport,
   signedInPage,
   STATE,
@@ -44,6 +45,38 @@ test("shopping list: checklist, pin, open count, clear checked", async ({ page }
   await page.getByRole("button", { name: "Clear checked (1)" }).click()
   await expect(page.getByTestId("editor").locator('ul[data-type="taskList"] > li')).toHaveCount(2)
   await expect(page.getByTestId("editor")).not.toContainText("Bröd")
+})
+
+test("Backspace in the middle of a checklist keeps the list in one piece", async ({ page }) => {
+  await newPage(page, unique("Backspace"))
+  const editor = page.getByTestId("editor")
+  const lists = editor.locator(':scope > ul[data-type="taskList"]')
+  const lines = lists.locator("p")
+  await editor.click()
+  await page.keyboard.type("[ ] Milk")
+  for (const item of ["Bread", "Cheese"]) {
+    await page.keyboard.press("Enter")
+    await page.keyboard.type(item)
+  }
+
+  // An empty item goes away, and the cursor moves to the end of the one above.
+  await placeCursor(editor, "Bread", "end")
+  for (let i = 0; i <= "Bread".length; i++) await page.keyboard.press("Backspace")
+  await expect(lines).toHaveText(["Milk", "Cheese"])
+  await expect(lists).toHaveCount(1)
+  await page.keyboard.type("!")
+  await expect(lines).toHaveText(["Milk!", "Cheese"])
+
+  // Text after the cursor joins the item above. A nested list comes along.
+  await placeCursor(editor, "Cheese", "end")
+  await page.keyboard.press("Enter")
+  await page.keyboard.press("Tab")
+  await page.keyboard.type("Brie")
+  await placeCursor(editor, "Cheese", "start")
+  await page.keyboard.press("Backspace")
+  await expect(lines).toHaveText(["Milk!Cheese", "Brie"])
+  await expect(lists).toHaveCount(1)
+  await expect(lists.locator("ul p")).toHaveText(["Brie"])
 })
 
 test("Markdown shortcuts, subpages, move and archive", async ({ page }) => {
