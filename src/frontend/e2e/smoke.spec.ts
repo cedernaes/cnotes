@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test"
-import { openOverview, STATE } from "./helpers"
+import { STATE } from "./helpers"
 
 test.describe("signed out", () => {
   test("shows the sign-in screen and the manifest", async ({ page, request }) => {
@@ -32,7 +32,6 @@ test.describe("signed in", () => {
     await expect(page.getByRole("heading", { name: "Pinned" })).toBeVisible()
     await expect(page.getByTestId("sync-status")).toHaveAttribute("data-state", "synced")
 
-    await openOverview(page)
     await page.getByRole("link", { name: "Settings" }).click()
     await expect(page.getByText("Signed in as Sara (sara)")).toBeVisible()
     await page.getByRole("link", { name: "About cnotes" }).click()

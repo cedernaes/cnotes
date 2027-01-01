@@ -2,8 +2,7 @@ import { pagePath } from "@cnotes/shared"
 import { createFileRoute, Link } from "@tanstack/react-router"
 import { useMemo } from "react"
 import { OpenTasks, PageIcon, pageLabel, PageName, pageTitle } from "../components/PageLink"
-import { Button, formatRelative, SectionTitle } from "../components/ui"
-import { useCreatePage } from "../lib/useCreatePage"
+import { formatRelative, SectionTitle } from "../components/ui"
 import { useUsers } from "../lib/users"
 import { usePages, usePinned, useWorkspaceReady } from "../lib/workspace"
 
@@ -18,7 +17,6 @@ function Home() {
   const pinned = usePinned()
   const users = useUsers()
   const ready = useWorkspaceReady()
-  const createPage = useCreatePage()
 
   const pinnedPages = useMemo(() => {
     const byId = new Map(pages.map((p) => [p.id, p]))
@@ -105,9 +103,6 @@ function Home() {
           ready && <p className="text-sm text-stone-500">No pages yet.</p>
         )}
       </section>
-      <Button variant="secondary" onClick={() => createPage()}>
-        New page
-      </Button>
     </div>
   )
 }

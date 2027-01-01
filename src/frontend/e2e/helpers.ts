@@ -44,11 +44,11 @@ export async function stopTyping(page: Page) {
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
 }
 
-/** Opens the side panel on a phone and returns the page overview in it. */
+/** Goes to the page tree on a phone and returns it. */
 export async function openOverview(page: Page) {
   await stopTyping(page)
-  await page.getByRole("button", { name: "Pages", exact: true }).click()
-  return page.getByRole("navigation", { name: "Page overview" })
+  await page.getByRole("link", { name: "Pages", exact: true }).click()
+  return page.getByRole("navigation", { name: "All pages" })
 }
 
 export async function waitForSynced(page: Page) {

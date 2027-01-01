@@ -107,6 +107,7 @@ test("page emoji shows before the title everywhere", async ({ page }) => {
   await expect(page.getByTestId("recent").getByRole("link", { name: title })).toContainText("🇸🇪")
   const overview = await openOverview(page)
   await expect(overview.getByRole("link", { name: title })).toContainText("🇸🇪")
+  await page.getByRole("link", { name: "Search" }).click()
   await page.getByRole("searchbox", { name: "Search" }).fill(title)
   const result = page.getByTestId("search-results").getByRole("link", { name: title })
   await expect(result).toContainText("🇸🇪")
@@ -117,7 +118,7 @@ test("page emoji shows before the title everywhere", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Add emoji" })).toBeVisible()
 })
 
-test("page overview: drawer on phones, left panel on wide screens", async ({ page }) => {
+test("page overview: a screen on phones, left panel on wide screens", async ({ page }) => {
   const parent = unique("House")
   const child = unique("Boiler")
   await newPage(page, parent)
@@ -127,24 +128,14 @@ test("page overview: drawer on phones, left panel on wide screens", async ({ pag
 
   const overview = page.getByRole("navigation", { name: "Page overview" })
   await expect(overview).toHaveCount(0)
-  await openOverview(page)
-  await expect(page.getByRole("searchbox", { name: "Search" })).not.toBeFocused()
-  // It covers the whole phone screen, and can be closed without going anywhere.
-  const { width, height } = page.viewportSize()!
-  const drawer = page.getByRole("dialog", { name: "Page overview" })
-  expect(await drawer.boundingBox()).toEqual({ x: 0, y: 0, width, height })
-  await drawer.getByRole("button", { name: "Close" }).click()
-  await expect(drawer).toHaveCount(0)
-  await expect(page.getByLabel("Page title")).toHaveValue(child)
-  await openOverview(page)
-  const childLink = overview.getByRole("link", { name: child })
-  const parentLink = overview.getByRole("link", { name: parent })
-  await expect(childLink).toHaveAttribute("aria-current", "page")
-  await parentLink.click()
-  await expect(overview).toHaveCount(0)
+  const tree = await openOverview(page)
+  await expect(tree.getByRole("link", { name: child })).toBeVisible()
+  await tree.getByRole("link", { name: parent }).click()
   await expect(page.getByLabel("Page title")).toHaveValue(parent)
 
   await page.setViewportSize({ width: 1280, height: 800 })
+  const childLink = overview.getByRole("link", { name: child })
+  const parentLink = overview.getByRole("link", { name: parent })
   await expect(parentLink).toHaveAttribute("aria-current", "page")
   await expect(childLink).not.toHaveAttribute("aria-current")
 
@@ -158,31 +149,41 @@ test("page overview: drawer on phones, left panel on wide screens", async ({ pag
   await expect(childLink).toHaveAttribute("aria-current", "page")
 })
 
-test("bottom bar on phones: navigates, and hides while typing", async ({ page }) => {
+test("bottom bar on phones: stays on every tab, hides while writing", async ({ page }) => {
   await page.goto("/")
   const bar = page.getByRole("navigation", { name: "Main" })
-  await bar.getByRole("button", { name: "New" }).click()
+  const active = bar.locator("[data-active]")
+  await expect(active).toHaveText("Home")
+
+  await page.getByRole("button", { name: "New page" }).click()
   // A new page starts with the cursor in the title.
   await expect(page.getByLabel("Page title")).toBeFocused()
   await expect(bar).toHaveCount(0)
-  await page.getByLabel("Page title").fill(unique("Bar"))
+  const title = unique("Bar")
+  await page.getByLabel("Page title").fill(title)
   await page.getByTestId("editor").click()
   await page.keyboard.type("[ ] Milk")
   await expect(bar).toHaveCount(0)
-
   await stopTyping(page)
-  await expect(bar).toBeVisible()
+  await expect(active).toHaveText("Pages")
   // Ticking off a list doesn't bring up the keyboard, so the bar stays.
   await page.getByTestId("editor").locator('input[type="checkbox"]').focus()
   await expect(bar).toBeVisible()
 
-  // Closing the search with Escape or the back gesture brings the bar back.
-  await bar.getByRole("button", { name: "Search" }).click()
-  await expect(page.getByRole("searchbox", { name: "Search" })).toBeFocused()
-  await expect(bar).toHaveCount(0)
-  await page.keyboard.press("Escape")
-  await expect(bar).toBeVisible()
+  // Search is only a search field until you type, and remembers the query when you go back.
+  await bar.getByRole("link", { name: "Search" }).click()
+  const search = page.getByRole("searchbox", { name: "Search" })
+  await expect(search).toBeFocused()
+  await expect(active).toHaveText("Search")
+  await expect(page.getByRole("main").getByRole("link")).toHaveCount(0)
+  await search.fill(title)
+  await page.getByTestId("search-results").getByRole("link", { name: title }).click()
+  await expect(page.getByLabel("Page title")).toHaveValue(title)
+  await page.goBack()
+  await expect(search).toHaveValue(title)
 
+  await bar.getByRole("link", { name: "Pages" }).click()
+  await expect(active).toHaveText("Pages")
   await bar.getByRole("link", { name: "Home" }).click()
   await expect(page).toHaveURL(/\/$/)
   await page.setViewportSize({ width: 1280, height: 800 })
@@ -247,7 +248,7 @@ test("search finds words inside pages, including parts of Swedish compound words
   await waitForSynced(page)
 
   await stopTyping(page)
-  await page.getByRole("button", { name: "Search", exact: true }).click()
+  await page.getByRole("link", { name: "Search" }).click()
   const search = page.getByRole("searchbox", { name: "Search" })
   await expect(search).toBeFocused()
   // The server indexes after a short debounce.

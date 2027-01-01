@@ -8,10 +8,10 @@ import {
   Scripts,
   createRootRoute,
 } from "@tanstack/react-router"
-import { useEffect, useState, type ReactNode } from "react"
+import { useEffect, type ReactNode } from "react"
 import { LoginScreen, SetupScreen } from "../components/AuthScreens"
 import { BottomBar } from "../components/BottomBar"
-import { PageDrawer, PageSidebar } from "../components/PageSidebar"
+import { PageSidebar, SETTINGS_ICON } from "../components/PageSidebar"
 import { SyncIndicator } from "../components/SyncIndicator"
 import { UpdatePrompt } from "../components/UpdatePrompt"
 import { AuthProvider, useAuth } from "../lib/auth"
@@ -92,7 +92,6 @@ function KeepPinnedOffline() {
 
 function AppLayout() {
   useBlurOnKeyboardClose()
-  const [drawer, setDrawer] = useState<"pages" | "search" | null>(null)
   useEffect(() => {
     // Warn before closing the tab with changes the server hasn't confirmed yet.
     const onBeforeUnload = (e: BeforeUnloadEvent) => {
@@ -108,21 +107,38 @@ function AppLayout() {
       <aside className="fixed inset-y-0 left-0 z-20 hidden w-72 border-r border-stone-200 bg-stone-100 lg:block dark:border-stone-800 dark:bg-stone-950">
         <PageSidebar />
       </aside>
-      {drawer && <PageDrawer focusSearch={drawer === "search"} onClose={() => setDrawer(null)} />}
       <div className="mx-auto flex min-h-dvh max-w-2xl flex-col lg:mx-0 lg:max-w-5xl">
         <header className="sticky top-0 z-20 flex items-center justify-between border-b border-stone-200 bg-stone-50/95 px-4 pb-2 lg:px-8 pt-[max(0.5rem,env(safe-area-inset-top))] backdrop-blur dark:border-stone-800 dark:bg-stone-900/95">
           <Link to="/" className="font-semibold">
             {APP_NAME}
           </Link>
-          <SyncIndicator />
+          <div className="flex items-center gap-3">
+            <SyncIndicator />
+            <Link
+              to="/settings"
+              aria-label="Settings"
+              title="Settings"
+              className="-my-2 -mr-2.5 flex h-11 w-11 items-center justify-center rounded-lg text-stone-600 hover:bg-stone-200 lg:hidden dark:text-stone-400 dark:hover:bg-stone-800"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                className="h-5 w-5"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden
+              >
+                <path d={SETTINGS_ICON} />
+              </svg>
+            </Link>
+          </div>
         </header>
-        <main className="flex-1 px-4 pt-4 pb-[calc(6rem+env(safe-area-inset-bottom))] lg:px-8">
+        <main className="flex-1 px-4 pt-4 pb-[calc(9rem+env(safe-area-inset-bottom))] lg:px-8">
           <Outlet />
         </main>
-        <BottomBar
-          onOpenPages={() => setDrawer("pages")}
-          onOpenSearch={() => setDrawer("search")}
-        />
+        <BottomBar />
       </div>
     </div>
   )

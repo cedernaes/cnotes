@@ -5,15 +5,7 @@ import { useCreatePage } from "../lib/useCreatePage"
 import { OpenTasks, PageIcon, pageTitle } from "./PageLink"
 
 /** The page hierarchy with foldable levels. Highlights `currentId`. */
-export function PageTree({
-  nodes,
-  currentId,
-  onNavigate,
-}: {
-  nodes: TreeNode[]
-  currentId?: string
-  onNavigate?: () => void
-}) {
+export function PageTree({ nodes, currentId }: { nodes: TreeNode[]; currentId?: string }) {
   const collapsed = useCollapsed()
   const createPage = useCreatePage()
   return (
@@ -55,7 +47,6 @@ export function PageTree({
                 to="/p/$pageId"
                 params={{ pageId: page.id }}
                 aria-current={current ? "page" : undefined}
-                onClick={onNavigate}
                 className="flex min-h-11 min-w-0 flex-1 items-center gap-2 lg:min-h-9"
               >
                 <span aria-hidden className="flex w-5 shrink-0 justify-center">
@@ -73,7 +64,6 @@ export function PageTree({
                 onClick={() => {
                   setCollapsed([page.id], false)
                   createPage(page.id)
-                  onNavigate?.()
                 }}
                 className="flex h-11 w-9 shrink-0 items-center justify-center text-stone-400 hover:text-stone-900 focus-visible:opacity-100 lg:h-9 lg:opacity-0 lg:group-hover:opacity-100 dark:hover:text-white"
               >
@@ -84,7 +74,7 @@ export function PageTree({
             </div>
             {children.length > 0 && open && (
               <div className="ml-4 border-l border-stone-300 pl-1 dark:border-stone-700">
-                <PageTree nodes={children} currentId={currentId} onNavigate={onNavigate} />
+                <PageTree nodes={children} currentId={currentId} />
               </div>
             )}
           </li>

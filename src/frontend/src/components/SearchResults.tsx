@@ -38,7 +38,13 @@ function fold(s: string): string {
 }
 
 /** Pages matching the query: titles on this device right away, then page text from the server. */
-export function SearchResults({ query: q, onNavigate }: { query: string; onNavigate: () => void }) {
+export function SearchResults({
+  query: q,
+  onNavigate,
+}: {
+  query: string
+  onNavigate?: () => void
+}) {
   const [hits, setHits] = useState<SearchHit[] | null>(null)
   const [offline, setOffline] = useState(false)
   const pages = usePages()
