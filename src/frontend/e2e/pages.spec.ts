@@ -360,6 +360,32 @@ test("the heading button shows the level at the cursor and changes it", async ({
   await expect(menu).toHaveCount(0)
 })
 
+test("numbered lists: from the toolbar, from a bullet list and by typing", async ({ page }) => {
+  await newPage(page, unique("Numbered list"))
+  const editor = page.getByTestId("editor")
+  const button = page.getByRole("button", { name: "Numbered list" })
+  await editor.click()
+  await button.click()
+  await page.keyboard.type("Whisk")
+  await page.keyboard.press("Enter")
+  await page.keyboard.type("Fry")
+  await expect(editor.locator("ol > li")).toHaveText(["Whisk", "Fry"])
+  await expect(button).toHaveAttribute("aria-pressed", "true")
+
+  await page.getByRole("button", { name: "Bullet list" }).click()
+  await expect(editor.locator("ul > li")).toHaveText(["Whisk", "Fry"])
+  await expect(button).toHaveAttribute("aria-pressed", "false")
+  await button.click()
+  await expect(editor.locator("ol > li")).toHaveText(["Whisk", "Fry"])
+
+  await button.click()
+  await expect(editor.locator("ol > li")).toHaveText(["Whisk"])
+  await page.keyboard.press("End")
+  await page.keyboard.press("Enter")
+  await page.keyboard.type("1. Serve")
+  await expect(editor.locator("ol").last()).toHaveText("Serve")
+})
+
 test("an emoji in the title becomes an icon", async ({ page }) => {
   const title = unique("Garden")
   await newPage(page, `🌱 ${title}`)

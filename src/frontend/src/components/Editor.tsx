@@ -108,6 +108,7 @@ export function Editor({ handle, pageId, user, autoFocus }: Props) {
     selector: ({ editor: e }) => ({
       taskList: e?.isActive("taskList") ?? false,
       bulletList: e?.isActive("bulletList") ?? false,
+      orderedList: e?.isActive("orderedList") ?? false,
       heading: e ? activeHeading(e) : null,
       bold: e?.isActive("bold") ?? false,
     }),
@@ -209,6 +210,13 @@ export function Editor({ handle, pageId, user, autoFocus }: Props) {
             onClick={() => editor?.chain().focus().toggleBulletList().run()}
           >
             <path d="M5 6h.01M5 12h.01M5 18h.01M9 6h11M9 12h11M9 18h11" />
+          </Tool>
+          <Tool
+            label="Numbered list"
+            active={state?.orderedList}
+            onClick={() => editor?.chain().focus().toggleOrderedList().run()}
+          >
+            <path d="M10 6h10M10 12h10M10 18h10M4 4.5l1.5-1V9M3.8 15.2c.4-1.5 2.7-1.3 2.7.2 0 1.2-2.7 2.2-2.7 3.6h2.9" />
           </Tool>
           <HeadingButton
             ref={headingButton}
