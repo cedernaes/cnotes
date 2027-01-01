@@ -2,6 +2,7 @@ import { buildTree, pagePath } from "@cnotes/shared"
 import { Link, useParams } from "@tanstack/react-router"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { setCollapsed } from "../lib/collapsed"
+import { useDraft } from "../lib/draft"
 import { useCreatePage } from "../lib/useCreatePage"
 import { usePages } from "../lib/workspace"
 import { PageTree } from "./PageTree"
@@ -13,7 +14,10 @@ import { Button } from "./ui"
  * and settings. Small screens have the bottom bar instead.
  */
 export function PageSidebar() {
-  const pages = usePages()
+  const savedPages = usePages()
+  const draft = useDraft(savedPages)
+  // A new page shows where it will end up, before it's saved.
+  const pages = useMemo(() => (draft ? [...savedPages, draft] : savedPages), [savedPages, draft])
   const createPage = useCreatePage()
   const { pageId } = useParams({ strict: false })
   const [query, setQuery] = useState("")
@@ -58,7 +62,7 @@ export function PageSidebar() {
           <SidebarLink to="/" label="Home" icon={HOME_ICON} />
           <h2 className="px-2 pt-4 pb-2 text-sm font-medium text-muted">Pages</h2>
           {tree.length ? (
-            <PageTree nodes={tree} currentId={pageId} />
+            <PageTree nodes={tree} currentId={pageId} draftId={draft?.id} />
           ) : (
             <p className="px-2 text-muted">No pages yet.</p>
           )}

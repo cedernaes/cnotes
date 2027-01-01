@@ -20,6 +20,7 @@ import { pageTitle } from "../components/PageLink"
 import { Button, formatRelative } from "../components/ui"
 import { UnsavedPageDialog } from "../components/UnsavedPageDialog"
 import { useUser } from "../lib/auth"
+import { useDraft } from "../lib/draft"
 import { useMarkOpened } from "../lib/opened"
 import { sync } from "../lib/sync"
 import { useDoc, useProviderSynced } from "../lib/useDoc"
@@ -50,13 +51,13 @@ export const Route = createFileRoute("/p/$pageId")({
 
 function PageScreen() {
   const { pageId } = Route.useParams()
-  const { new: isNew, parent } = Route.useSearch()
+  const { new: isNew } = Route.useSearch()
   const pages = usePages()
   const ready = useWorkspaceReady()
-  const page = pages.find((p) => p.id === pageId)
+  const draft = useDraft(pages)
+  const page = pages.find((p) => p.id === pageId) ?? draft
 
-  const draft = !page && !!isNew && ready
-  if (!page && !draft) {
+  if (!page) {
     return ready ? (
       <div className="space-y-3">
         <p>This page doesn’t exist, or hasn’t reached this device yet.</p>
@@ -66,30 +67,7 @@ function PageScreen() {
       </div>
     ) : null
   }
-  return (
-    <PageView
-      key={pageId}
-      page={page ?? { ...EMPTY_PAGE, id: pageId, parentId: parent ?? null }}
-      pages={pages}
-      isNew={!!isNew}
-      draft={draft}
-    />
-  )
-}
-
-const EMPTY_PAGE: PageMeta = {
-  id: "",
-  title: "",
-  icon: "",
-  emoji: "",
-  parentId: null,
-  order: "",
-  archived: false,
-  createdAt: 0,
-  createdBy: "",
-  updatedAt: 0,
-  updatedBy: "",
-  openTasks: 0,
+  return <PageView key={pageId} page={page} pages={pages} isNew={!!isNew} draft={page === draft} />
 }
 
 function PageView({

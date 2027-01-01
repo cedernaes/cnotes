@@ -197,6 +197,35 @@ test("a new page is saved once it has a name", async ({ page, browser }, info) =
   await alex.context.close()
 })
 
+test("the left panel shows where a new page will end up", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  const overview = page.getByRole("navigation", { name: "Page overview" })
+  const parent = unique("Garden")
+  await page.goto("/")
+  await page.getByRole("button", { name: "+ New page" }).click()
+  const unsaved = overview.getByText("Unsaved page")
+  await expect(unsaved).toBeVisible()
+  await page.getByLabel("Page title").fill(parent)
+  await expect(unsaved).toHaveCount(0)
+
+  await overview.getByRole("link", { name: parent }).hover()
+  await overview.getByRole("button", { name: `Add subpage to ${parent}` }).click()
+  const branch = overview.getByRole("listitem").filter({ hasText: parent })
+  await expect(branch.getByRole("listitem")).toHaveText(["Unsaved page"])
+  await expect(branch.getByRole("listitem")).toHaveAttribute("aria-current", "page")
+
+  // It turns into the real page, in the same place.
+  const child = unique("Seeds")
+  await page.getByLabel("Page title").fill(child)
+  await expect(branch.getByRole("listitem")).toHaveText([child])
+
+  // Leaving it empty takes it away.
+  await overview.getByRole("button", { name: `Add subpage to ${parent}` }).click()
+  await expect(branch.getByRole("listitem")).toHaveText([child, "Unsaved page"])
+  await overview.getByRole("link", { name: "Home", exact: true }).click()
+  await expect(unsaved).toHaveCount(0)
+})
+
 test("leaving a new page without a name or content saves nothing", async ({ page }) => {
   const other = unique("Other page")
   await newPage(page, other)
