@@ -2,6 +2,7 @@ import {
   compareSiblings,
   listPages,
   listPinned,
+  pageDocName,
   pagesMap,
   pinnedMap,
   WORKSPACE_DOC,
@@ -16,7 +17,15 @@ let workspace: DocHandle | null = null
 
 /** The workspace document (page tree, titles, pins). Kept open while the app runs. */
 export function getWorkspace(): DocHandle {
-  if (!workspace) workspace = sync.retain(WORKSPACE_DOC)
+  if (!workspace) {
+    workspace = sync.retain(WORKSPACE_DOC)
+    // Pages deleted permanently go away from this device too.
+    pagesMap(workspace.doc).observe((event) => {
+      event.changes.keys.forEach(({ action }, id) => {
+        if (action === "delete") sync.forget(pageDocName(id))
+      })
+    })
+  }
   return workspace
 }
 
