@@ -1,5 +1,6 @@
 import { CONTENT_FIELD, countTasks, FILE_URL_PREFIX, type Attachment } from "@cnotes/shared"
 import type { Editor as TiptapEditor } from "@tiptap/core"
+import { Slice } from "@tiptap/pm/model"
 import { EditorContent, useEditor, useEditorState } from "@tiptap/react"
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { ApiError } from "../lib/api"
@@ -8,6 +9,7 @@ import type { DocHandle } from "../lib/sync"
 import { useDismiss } from "../lib/useDismiss"
 import { touchPage, updatePage } from "../lib/workspace"
 import { editorExtensions, looksLikeMarkdown } from "./editorExtensions"
+import { pasteInList, separateTextFromLists, splitLines } from "./pasteLines"
 import { activeHeading, HeadingButton, HeadingMenu } from "./HeadingMenu"
 import { ErrorText } from "./ui"
 
@@ -68,7 +70,7 @@ export function Editor({ handle, pageId, user, autoFocus }: Props) {
       autofocus: autoFocus ? "end" : false,
       editorProps: {
         attributes: { class: "cnotes-editor", "data-testid": "editor", spellcheck: "true" },
-        handlePaste(view, event) {
+        handlePaste(view, event, slice) {
           const data = event.clipboardData
           if (!data) return false
           const files = [...data.files]
@@ -83,16 +85,18 @@ export function Editor({ handle, pageId, user, autoFocus }: Props) {
             looksLikeMarkdown(text) &&
             editorRef.current?.markdown
           ) {
-            const json = editorRef.current.markdown.parse(text)
+            const { markdown, schema } = editorRef.current
+            const source = separateTextFromLists(text.replace(/\r\n?/g, "\n"))
+            const content = splitLines(schema.nodeFromJSON(markdown.parse(source)).content)
+            if (pasteInList(view, new Slice(content, 0, 0))) return true
             editorRef.current
               .chain()
               .focus()
-              .insertContent(json.content ?? [])
+              .insertContent(content.toJSON() ?? [])
               .run()
             return true
           }
-          void view
-          return false
+          return pasteInList(view, slice)
         },
       },
     },

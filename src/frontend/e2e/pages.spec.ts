@@ -4,6 +4,7 @@ import { unzipSync } from "fflate"
 import {
   newPage,
   openOverview,
+  paste,
   placeCursor,
   resizeViewport,
   signedInPage,
@@ -117,6 +118,106 @@ test("Backspace closes the gap between two checklists", async ({ page }) => {
   await page.keyboard.press("Backspace")
   await expect(lists).toHaveCount(1)
   await expect(lists.locator("p")).toHaveText(["Milk", "Bread"])
+})
+
+test("pasted lines become separate paragraphs", async ({ page }) => {
+  await newPage(page, unique("Paste"))
+  const editor = page.getByTestId("editor")
+  await editor.click()
+  // One paragraph with line breaks, as many web pages and apps have it.
+  await paste(editor, {
+    "text/html": "<p>Pancakes<br>3 <b>eggs</b><br><br>6 dl milk</p>",
+    "text/plain": "Pancakes\n3 eggs\n\n6 dl milk",
+  })
+  await expect(editor.locator(":scope > p")).toHaveText(["Pancakes", "3 eggs", "6 dl milk"])
+  await expect(editor.locator("strong")).toHaveText("eggs")
+
+  // Only the first line becomes a heading.
+  await placeCursor(editor, "Pancakes", "end")
+  await page.getByRole("button", { name: "Heading" }).click()
+  await page.getByRole("menuitemradio", { name: "Heading 2" }).click()
+  await expect(editor.locator("h2")).toHaveText("Pancakes")
+  await expect(editor.locator(":scope > p")).toHaveText(["3 eggs", "6 dl milk"])
+
+  // Lines without any paragraph continue from the cursor.
+  await placeCursor(editor, "6 dl milk", "end")
+  await paste(editor, { "text/html": ", cold<br>Salt", "text/plain": ", cold\nSalt" })
+  await expect(editor.locator(":scope > p")).toHaveText(["3 eggs", "6 dl milk, cold", "Salt"])
+
+  // Lines inside one list item become an item each.
+  await page.keyboard.press("Enter")
+  await paste(editor, {
+    "text/html": "<ul><li>Butter<br><br>Sugar<ul><li>Brown</li></ul></li></ul>",
+  })
+  await expect(editor.locator(":scope > ul > li > p")).toHaveText(["Butter", "Sugar"])
+  await expect(editor.locator(":scope > ul > li").nth(1).locator("ul")).toHaveText("Brown")
+})
+
+test("lines pasted in a list become separate items", async ({ page }) => {
+  await newPage(page, unique("Paste in list"))
+  const editor = page.getByTestId("editor")
+  const items = editor.locator(":scope > ul > li")
+  const blocks = editor.locator(":scope > *").filter({ hasText: /./ })
+  await editor.click()
+  await page.keyboard.type("- Tomatoes")
+  await page.keyboard.press("Enter")
+  await paste(editor, {
+    "text/html": "<p>Fruit</p><p><br></p><p>Dairy</p><p><br></p><p>Frozen</p>",
+    "text/plain": "Fruit\n\nDairy\n\nFrozen",
+  })
+  await expect(items).toHaveText(["Tomatoes", "Fruit", "Dairy", "Frozen"])
+
+  // Only the line with the cursor becomes a heading.
+  await placeCursor(editor, "Dairy", "end")
+  await page.getByRole("button", { name: "Heading" }).click()
+  await page.getByRole("menuitemradio", { name: "Heading 2" }).click()
+  await expect(editor.locator("h2")).toHaveText("Dairy")
+  await expect(items).toHaveText(["Tomatoes", "Fruit", "Frozen"])
+
+  // Other formatting is kept, below the item instead of inside it.
+  await placeCursor(editor, "Tomatoes", "end")
+  await page.keyboard.press("Enter")
+  await paste(editor, {
+    "text/html": "<h3>Pancakes</h3><p>For four</p><ul><li>Eggs</li></ul>",
+    "text/plain": "Pancakes\nFor four\nEggs",
+  })
+  await expect(editor.locator(":scope > h3")).toHaveText("Pancakes")
+  await expect(blocks).toHaveText([
+    "Tomatoes",
+    "Pancakes",
+    "For four",
+    "Eggs",
+    "Fruit",
+    "Dairy",
+    "Frozen",
+  ])
+
+  // The same in a checklist, where new items aren't ticked.
+  await placeCursor(editor, "For four", "end")
+  await page.keyboard.press("Enter")
+  await page.keyboard.type("[x] Salt")
+  await paste(editor, { "text/plain": "y\nPepper" })
+  await expect(editor.locator('ul[data-type="taskList"] > li p')).toHaveText(["Salty", "Pepper"])
+  await expect(editor.locator('li[data-checked="true"]')).toHaveCount(1)
+})
+
+test("pasted Markdown keeps its lines apart", async ({ page }) => {
+  await newPage(page, unique("Paste Markdown"))
+  const editor = page.getByTestId("editor")
+  await editor.click()
+  await paste(editor, {
+    "text/plain":
+      "Pancakes\nFor **four**\n- [x] Eggs\n- [ ] Milk\nWhisk it\nFry it\n```\n- a\nb\n```",
+  })
+  await expect(editor.locator(":scope > p").filter({ hasText: /./ })).toHaveText([
+    "Pancakes",
+    "For four",
+    "Whisk it",
+    "Fry it",
+  ])
+  await expect(editor.locator("strong")).toHaveText("four")
+  await expect(editor.locator('ul[data-type="taskList"] > li p')).toHaveText(["Eggs", "Milk"])
+  await expect(editor.locator("pre")).toHaveText("- a\nb")
 })
 
 test("Markdown shortcuts, subpages, move and delete", async ({ page }) => {
