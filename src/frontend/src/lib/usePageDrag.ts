@@ -12,16 +12,22 @@ import { findDrop, type TreeDrop, type TreeRow } from "./treeDrop"
 
 /** How far the mouse moves before it's a drag and not a click. */
 const DRAG_DISTANCE = 5
+/** How long a finger holds a page before it's a drag. Moving further before that scrolls. */
+const HOLD_DELAY = 400
+const HOLD_DISTANCE = 10
 /** How long to hold a page over a folded one before that unfolds. */
 const UNFOLD_DELAY = 600
 /** How close to the edge of the scrolling area the tree scrolls by itself. */
 const SCROLL_ZONE = 40
 const SCROLL_STEP = 8
+/** Height of the bar that covers the bottom of the screen on phones. */
+const BOTTOM_BAR = 120
 
 export interface PageDrag {
   id: string
   x: number
   y: number
+  touch: boolean
   /** What happens on release. The line's position is relative to the tree. Null: nothing. */
   drop: TreeDrop | null
 }
@@ -61,17 +67,28 @@ export function usePageDrag(
 
   useEffect(() => () => stop.current?.(), [])
 
+  // Keeps the page from scrolling during a drag. Has to be there before the finger goes down.
+  useEffect(() => {
+    const tree = root.current
+    const onTouchMove = (e: TouchEvent) => {
+      if ("draggingPage" in document.documentElement.dataset) e.preventDefault()
+    }
+    tree?.addEventListener("touchmove", onTouchMove, { passive: false })
+    return () => tree?.removeEventListener("touchmove", onTouchMove)
+  }, [root])
+
   function onPointerDown(e: ReactPointerEvent) {
     ignoreClick.current = false
     const tree = root.current
     const target = e.target as Element
     const row = target.closest<HTMLElement>("[data-page-row]")
     if (!tree || !row || target.closest("button")) return
-    if (e.pointerType !== "mouse" || e.button !== 0) return
+    if (!e.isPrimary || e.button !== 0) return
     stop.current?.()
 
     const id = row.dataset.pageRow!
     const pointerId = e.pointerId
+    const touch = e.pointerType !== "mouse"
     const grabbed = { x: e.clientX, y: e.clientY, left: row.getBoundingClientRect().left }
     let { x, y } = grabbed
     let active = false
@@ -83,7 +100,7 @@ export function usePageDrag(
       drop = findDrop(readRows(tree), id, { y, left: grabbed.left + x - grabbed.x })
       const { top, left } = tree.getBoundingClientRect()
       const line = drop?.line && { y: drop.line.y - top, left: drop.line.left - left }
-      setDrag({ id, x, y, drop: drop && { ...drop, line: line ?? null } })
+      setDrag({ id, x, y, touch, drop: drop && { ...drop, line: line ?? null } })
 
       const over = drop && !drop.line ? drop.parentId : null
       if (over === (unfold?.id ?? null)) return
@@ -98,7 +115,7 @@ export function usePageDrag(
       const page = scroller === document.scrollingElement
       const area = scroller.getBoundingClientRect()
       const top = page ? 0 : area.top
-      const bottom = page ? window.innerHeight : area.bottom
+      const bottom = page ? window.innerHeight - BOTTOM_BAR : area.bottom
       const before = scroller.scrollTop
       // Only towards where it's dragged, so that a page grabbed near an edge stays put at first.
       if (y < top + SCROLL_ZONE && y < grabbed.y - DRAG_DISTANCE) scroller.scrollTop -= SCROLL_STEP
@@ -115,10 +132,12 @@ export function usePageDrag(
       frame = requestAnimationFrame(scrollAtEdge)
       update()
     }
+    const hold = touch ? window.setTimeout(begin, HOLD_DELAY) : undefined
 
     const end = () => {
       stop.current = null
       listeners.abort()
+      clearTimeout(hold)
       cancelAnimationFrame(frame)
       if (unfold) clearTimeout(unfold.timer)
       delete document.documentElement.dataset.draggingPage
@@ -136,8 +155,10 @@ export function usePageDrag(
       if (e.pointerId !== pointerId) return
       x = e.clientX
       y = e.clientY
-      if (active) update()
-      else if (Math.hypot(x - grabbed.x, y - grabbed.y) > DRAG_DISTANCE) begin()
+      if (active) return update()
+      const distance = Math.hypot(x - grabbed.x, y - grabbed.y)
+      if (!touch && distance > DRAG_DISTANCE) begin()
+      if (touch && distance > HOLD_DISTANCE) end()
     })
     on("pointerup", (e) => {
       if (e.pointerId !== pointerId) return
@@ -146,6 +167,8 @@ export function usePageDrag(
       if (drop) onDrop(id, drop)
     })
     on("pointercancel", (e) => e.pointerId === pointerId && end())
+    // Holding a link would open the browser's menu for it.
+    on("contextmenu", (e) => touch && e.preventDefault())
     on("blur", (e) => e.target === window && end())
     on("keydown", (e) => {
       if (e.key !== "Escape" || !active) return

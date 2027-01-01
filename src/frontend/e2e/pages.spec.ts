@@ -543,6 +543,55 @@ test("photos inline and file attachments", async ({ page }) => {
   expect(download).toBe("%PDF-1.4 test")
 })
 
+test("hold and drag a page on a phone; swiping only scrolls", async ({ page }) => {
+  const [a, b] = [unique("Recipes"), unique("Soup")]
+  await newPage(page, a)
+  await newPage(page, b)
+  const tree = await openOverview(page)
+  const link = (name: string) => tree.getByRole("link", { name })
+  const dragged = page.getByTestId("dragged-page")
+  const cdp = await page.context().newCDPSession(page)
+  const touch = (type: "touchStart" | "touchMove" | "touchEnd", x = 0, y = 0) =>
+    cdp.send("Input.dispatchTouchEvent", {
+      type,
+      touchPoints: type === "touchEnd" ? [] : [{ x, y }],
+    })
+  const middle = async (name: string) => {
+    const box = (await link(name).boundingBox())!
+    return { x: box.x + 60, y: box.y + box.height / 2 }
+  }
+
+  // Moving right away is no drag.
+  await link(b).scrollIntoViewIfNeeded()
+  let from = await middle(b)
+  await touch("touchStart", from.x, from.y)
+  await touch("touchMove", from.x, from.y - 30)
+  await page.waitForTimeout(600)
+  await expect(dragged).toHaveCount(0)
+  await touch("touchEnd")
+
+  from = await middle(b)
+  await touch("touchStart", from.x, from.y)
+  await expect(dragged).toBeVisible()
+  await touch("touchMove", from.x, from.y - 15)
+  // Tests running at the same time add pages, which can move the rows.
+  await expect(async () => {
+    const to = await middle(a)
+    await touch("touchMove", to.x, to.y)
+    await expect(dragged).toContainText(`Into ${a}`, { timeout: 500 })
+  }).toPass()
+  await touch("touchEnd")
+  await expect(dragged).toHaveCount(0)
+  await expect(
+    tree.getByRole("listitem").filter({ hasText: a }).getByRole("link", { name: b }),
+  ).toBeVisible()
+  await expect(page).toHaveURL(/\/pages$/)
+
+  // A tap still opens the page.
+  await link(b).tap()
+  await expect(page.getByLabel("Page title")).toHaveValue(b)
+})
+
 test("search finds words inside pages, including parts of Swedish compound words", async ({
   page,
 }) => {

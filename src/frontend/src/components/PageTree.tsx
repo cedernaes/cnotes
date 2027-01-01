@@ -27,7 +27,7 @@ export function PageTree(props: LevelProps) {
   })
   const line = drag?.drop?.line
   return (
-    <div ref={root} className="relative select-none" {...handlers}>
+    <div ref={root} className="relative select-none [-webkit-touch-callout:none]" {...handlers}>
       <PageLevel {...props} parentId={null} depth={0} drag={drag} />
       {line && (
         <div
@@ -56,7 +56,13 @@ function countSubpages(node: TreeNode): number {
 }
 
 /** Follows the pointer: the page, how many subpages come along, and where it goes if released. */
-function DraggedPage({ drag: { id, x, y, drop }, nodes }: { drag: PageDrag; nodes: TreeNode[] }) {
+function DraggedPage({
+  drag: { id, x, y, touch, drop },
+  nodes,
+}: {
+  drag: PageDrag
+  nodes: TreeNode[]
+}) {
   const node = findNode(nodes, id)
   if (!node) return null
   const subpages = countSubpages(node)
@@ -67,7 +73,11 @@ function DraggedPage({ drag: { id, x, y, drop }, nodes }: { drag: PageDrag; node
       aria-hidden
       data-testid="dragged-page"
       className="pointer-events-none fixed z-50 w-max max-w-60 rounded-lg border border-accent bg-surface px-3 py-2 text-sm shadow-lg"
-      style={{ top: y + 14, left: Math.max(8, Math.min(x + 14, window.innerWidth - 248)) }}
+      style={{
+        // Above a finger, which would cover it.
+        top: touch ? y - 76 : y + 14,
+        left: Math.max(8, Math.min(x + 14, window.innerWidth - 248)),
+      }}
     >
       <div className="flex items-center gap-2">
         <PageIcon page={node.page} />
