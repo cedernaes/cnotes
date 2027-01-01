@@ -12,7 +12,7 @@ import {
 } from "@cnotes/shared"
 import { createFileRoute, Link, useBlocker, useNavigate } from "@tanstack/react-router"
 import { Pin } from "lucide-react"
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Breadcrumb } from "../components/Breadcrumb"
 import { Editor } from "../components/Editor"
 import { IconPicker } from "../components/IconPicker"
@@ -24,6 +24,7 @@ import { useDraft } from "../lib/draft"
 import { useMarkOpened } from "../lib/opened"
 import { sync } from "../lib/sync"
 import { timeLeft } from "../lib/timeLeft"
+import { useDismiss } from "../lib/useDismiss"
 import { useDoc, useProviderSynced } from "../lib/useDoc"
 import { useCreatePage } from "../lib/useCreatePage"
 import { useUsers } from "../lib/users"
@@ -97,6 +98,15 @@ function PageView({
   const [moving, setMoving] = useState(false)
   const [notDownloaded, setNotDownloaded] = useState(false)
   const titleRef = useRef<HTMLTextAreaElement>(null)
+  const menuRef = useRef<HTMLDivElement>(null)
+  const menuButtonRef = useRef<HTMLButtonElement>(null)
+
+  useDismiss(
+    menuOpen,
+    useCallback(() => setMenuOpen(false), []),
+    menuRef,
+    menuButtonRef,
+  )
 
   const path = useMemo(
     () =>
@@ -210,8 +220,9 @@ function PageView({
           className="min-w-0 flex-1 resize-none overflow-hidden bg-transparent pt-1 text-2xl font-semibold outline-none placeholder:text-muted"
         />
         {!draft && (
-          <div className="relative">
+          <div ref={menuRef} className="relative">
             <Button
+              ref={menuButtonRef}
               variant="ghost"
               aria-label="Page actions"
               aria-expanded={menuOpen}

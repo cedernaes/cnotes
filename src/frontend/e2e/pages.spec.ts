@@ -314,6 +314,28 @@ test("page icon: search, pick, show everywhere and remove", async ({ page }) => 
   await expect(page.getByRole("button", { name: "Add icon" })).toBeVisible()
 })
 
+test("the page menu closes on a click outside it and on Escape", async ({ page }) => {
+  await newPage(page, unique("Menu"))
+  const button = page.getByLabel("Page actions")
+  const menu = page.getByRole("menu")
+
+  await button.click()
+  await expect(menu).toBeVisible()
+  await page.locator(".cnotes-editor").click()
+  await expect(menu).toBeHidden()
+
+  await button.click()
+  await expect(menu).toBeVisible()
+  await page.keyboard.press("Escape")
+  await expect(menu).toBeHidden()
+  await expect(button).toBeFocused()
+
+  await button.click()
+  await menu.getByRole("menuitem", { name: "Pin to Home" }).click()
+  await expect(menu).toBeHidden()
+  await expect(page.getByText("Pinned", { exact: true })).toBeVisible()
+})
+
 test("# to #### make headings of level 1 to 4", async ({ page }) => {
   await newPage(page, unique("Headings"))
   const editor = page.getByTestId("editor")
