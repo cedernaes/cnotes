@@ -1,9 +1,13 @@
-import { createFileRoute } from "@tanstack/react-router"
+import { pagePath } from "@cnotes/shared"
+import { createFileRoute, Link } from "@tanstack/react-router"
 import { useMemo } from "react"
-import { PageRow } from "../components/PageLink"
-import { Button, SectionTitle } from "../components/ui"
+import { OpenTasks, PageIcon, pageLabel, PageName, pageTitle } from "../components/PageLink"
+import { Button, formatRelative, SectionTitle } from "../components/ui"
 import { useCreatePage } from "../lib/useCreatePage"
+import { useUsers } from "../lib/users"
 import { usePages, usePinned, useWorkspaceReady } from "../lib/workspace"
+
+const RECENT_COUNT = 3
 
 export const Route = createFileRoute("/")({
   component: Home,
@@ -12,49 +16,96 @@ export const Route = createFileRoute("/")({
 function Home() {
   const pages = usePages()
   const pinned = usePinned()
+  const users = useUsers()
   const ready = useWorkspaceReady()
   const createPage = useCreatePage()
 
-  const byId = useMemo(() => new Map(pages.map((p) => [p.id, p])), [pages])
-  const pinnedPages = pinned.map((id) => byId.get(id)).filter((p) => p && !p.archived)
+  const pinnedPages = useMemo(() => {
+    const byId = new Map(pages.map((p) => [p.id, p]))
+    return pinned.flatMap((id) => byId.get(id) ?? []).filter((p) => !p.archived)
+  }, [pages, pinned])
   const recent = useMemo(
     () =>
       pages
-        .filter((p) => !p.archived && !pinned.includes(p.id))
+        .filter((p) => !p.archived)
         .sort((a, b) => b.updatedAt - a.updatedAt)
-        .slice(0, 8),
-    [pages, pinned],
+        .slice(0, RECENT_COUNT),
+    [pages],
   )
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
+      <h1 className="sr-only">Home</h1>
       <section>
         <SectionTitle>Pinned</SectionTitle>
         {pinnedPages.length ? (
-          <div data-testid="pinned" className="-mx-3">
+          <div
+            data-testid="pinned"
+            className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4"
+          >
             {pinnedPages.map((p) => (
-              <PageRow key={p!.id} page={p!} />
+              <Link
+                key={p.id}
+                to="/p/$pageId"
+                params={{ pageId: p.id }}
+                className="flex min-h-24 flex-col justify-between gap-2 rounded-xl border border-stone-200 bg-white p-3 shadow-sm hover:border-stone-400 dark:border-stone-700 dark:bg-stone-800 dark:hover:border-stone-500"
+              >
+                <span className="flex items-start">
+                  <span aria-hidden className="flex h-8 items-center text-2xl">
+                    <PageIcon page={p} />
+                  </span>
+                  <OpenTasks count={p.openTasks} />
+                </span>
+                <span className="line-clamp-2 font-medium break-words">{pageTitle(p)}</span>
+              </Link>
             ))}
           </div>
         ) : (
           <p className="text-sm text-stone-500">
-            {ready ? "Pin a page (like your shopping list) to keep it here." : "Loading…"}
+            {ready
+              ? "Nothing pinned yet. Open a page and choose “Pin to Home” in its menu."
+              : "Loading…"}
           </p>
         )}
       </section>
       <section>
-        <SectionTitle>Recent</SectionTitle>
+        <SectionTitle>Recently edited</SectionTitle>
         {recent.length ? (
-          <div className="-mx-3">
-            {recent.map((p) => (
-              <PageRow key={p.id} page={p} />
-            ))}
-          </div>
+          <ul
+            data-testid="recent"
+            className="divide-y divide-stone-200 overflow-hidden rounded-xl border border-stone-200 bg-white dark:divide-stone-700 dark:border-stone-700 dark:bg-stone-800"
+          >
+            {recent.map((p) => {
+              const above = pagePath(pages, p.id).slice(0, -1).map(pageLabel).join(" / ")
+              const editedBy = users.find((u) => u.id === p.updatedBy)?.displayName
+              return (
+                <li key={p.id}>
+                  <Link
+                    to="/p/$pageId"
+                    params={{ pageId: p.id }}
+                    className="flex items-center gap-3 px-3 py-2.5 hover:bg-stone-100 dark:hover:bg-stone-700"
+                  >
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-medium">
+                        <PageName page={p} />
+                      </span>
+                      <span className="block truncate text-xs text-stone-500">
+                        {formatRelative(p.updatedAt)}
+                        {editedBy && ` by ${editedBy}`}
+                        {above && ` · in ${above}`}
+                      </span>
+                    </span>
+                    <OpenTasks count={p.openTasks} />
+                  </Link>
+                </li>
+              )
+            })}
+          </ul>
         ) : (
           ready && <p className="text-sm text-stone-500">No pages yet.</p>
         )}
       </section>
-      <Button onClick={() => createPage()} className="w-full">
+      <Button variant="secondary" onClick={() => createPage()}>
         New page
       </Button>
     </div>

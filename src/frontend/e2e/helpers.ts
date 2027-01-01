@@ -39,6 +39,12 @@ export async function newPage(page: Page, title: string): Promise<string> {
   return page.url()
 }
 
+/** Opens the side panel on a phone and returns the page overview in it. */
+export async function openOverview(page: Page) {
+  await page.getByRole("button", { name: "Show page overview" }).click()
+  return page.getByRole("navigation", { name: "Page overview" })
+}
+
 export async function waitForSynced(page: Page) {
   await expect(page.getByTestId("sync-status")).toHaveAttribute("data-state", "synced", {
     timeout: 15_000,

@@ -25,6 +25,25 @@ export function PageName({ page }: { page: Pick<PageMeta, "title" | "emoji"> }) 
   )
 }
 
+/** The page's emoji, or a plain page symbol. Sized by the surrounding text. */
+export function PageIcon({ page }: { page: Pick<PageMeta, "emoji"> }) {
+  return (
+    page.emoji || (
+      <svg
+        viewBox="0 0 24 24"
+        className="h-[1.15em] w-[1.15em] text-stone-400"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinejoin="round"
+        aria-hidden
+      >
+        <path d="M6 3h9l4 4v14H6zM14 3v5h5" />
+      </svg>
+    )
+  )
+}
+
 export function OpenTasks({ count }: { count: number }) {
   if (!count) return null
   return (

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test"
-import { PASSWORD, STATE, totp, unique } from "./helpers"
+import { openOverview, PASSWORD, STATE, totp, unique } from "./helpers"
 
 test("a new household member signs in and sets up two-factor", async ({ page, browser }) => {
   // Sara adds the person through the API with her session.
@@ -31,6 +31,7 @@ test("a new household member signs in and sets up two-factor", async ({ page, br
   await expect(page.getByRole("heading", { name: "Pinned" })).toBeVisible()
 
   // Sign out, then back in with a code.
+  await openOverview(page)
   await page.getByRole("link", { name: "Settings" }).click()
   await page.getByRole("button", { name: "Sign out on this device" }).click()
   await page.getByLabel("Username").fill(username)

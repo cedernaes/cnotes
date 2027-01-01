@@ -11,8 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AboutRouteImport } from './routes/about'
-import { Route as PagesRouteImport } from './routes/pages'
-import { Route as SearchRouteImport } from './routes/search'
+import { Route as ArchivedRouteImport } from './routes/archived'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as PPageIdRouteImport } from './routes/p.$pageId'
 
@@ -26,14 +25,9 @@ const AboutRoute = AboutRouteImport.update({
   path: '/about',
   getParentRoute: () => rootRouteImport,
 } as any)
-const PagesRoute = PagesRouteImport.update({
-  id: '/pages',
-  path: '/pages',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SearchRoute = SearchRouteImport.update({
-  id: '/search',
-  path: '/search',
+const ArchivedRoute = ArchivedRouteImport.update({
+  id: '/archived',
+  path: '/archived',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SettingsRoute = SettingsRouteImport.update({
@@ -50,16 +44,14 @@ const PPageIdRoute = PPageIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
-  '/pages': typeof PagesRoute
-  '/search': typeof SearchRoute
+  '/archived': typeof ArchivedRoute
   '/settings': typeof SettingsRoute
   '/p/$pageId': typeof PPageIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
-  '/pages': typeof PagesRoute
-  '/search': typeof SearchRoute
+  '/archived': typeof ArchivedRoute
   '/settings': typeof SettingsRoute
   '/p/$pageId': typeof PPageIdRoute
 }
@@ -67,31 +59,22 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
-  '/pages': typeof PagesRoute
-  '/search': typeof SearchRoute
+  '/archived': typeof ArchivedRoute
   '/settings': typeof SettingsRoute
   '/p/$pageId': typeof PPageIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/about' | '/pages' | '/search' | '/settings' | '/p/$pageId'
+  fullPaths: '/' | '/about' | '/archived' | '/settings' | '/p/$pageId'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/about' | '/pages' | '/search' | '/settings' | '/p/$pageId'
-  id:
-    | '__root__'
-    | '/'
-    | '/about'
-    | '/pages'
-    | '/search'
-    | '/settings'
-    | '/p/$pageId'
+  to: '/' | '/about' | '/archived' | '/settings' | '/p/$pageId'
+  id: '__root__' | '/' | '/about' | '/archived' | '/settings' | '/p/$pageId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AboutRoute: typeof AboutRoute
-  PagesRoute: typeof PagesRoute
-  SearchRoute: typeof SearchRoute
+  ArchivedRoute: typeof ArchivedRoute
   SettingsRoute: typeof SettingsRoute
   PPageIdRoute: typeof PPageIdRoute
 }
@@ -112,18 +95,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AboutRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/pages': {
-      id: '/pages'
-      path: '/pages'
-      fullPath: '/pages'
-      preLoaderRoute: typeof PagesRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/search': {
-      id: '/search'
-      path: '/search'
-      fullPath: '/search'
-      preLoaderRoute: typeof SearchRouteImport
+    '/archived': {
+      id: '/archived'
+      path: '/archived'
+      fullPath: '/archived'
+      preLoaderRoute: typeof ArchivedRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/settings': {
@@ -146,8 +122,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AboutRoute: AboutRoute,
-  PagesRoute: PagesRoute,
-  SearchRoute: SearchRoute,
+  ArchivedRoute: ArchivedRoute,
   SettingsRoute: SettingsRoute,
   PPageIdRoute: PPageIdRoute,
 }

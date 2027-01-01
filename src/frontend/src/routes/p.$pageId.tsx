@@ -42,8 +42,8 @@ function PageScreen() {
     return ready ? (
       <div className="space-y-3">
         <p>This page doesn’t exist, or hasn’t reached this device yet.</p>
-        <Link to="/pages" className="underline">
-          All pages
+        <Link to="/" className="underline">
+          Home
         </Link>
       </div>
     ) : null
@@ -102,8 +102,8 @@ function PageView({ page, pages, isNew }: { page: PageMeta; pages: PageMeta[]; i
       <nav aria-label="Breadcrumb" className="text-sm text-stone-500">
         <ol className="flex flex-wrap gap-x-1">
           <li className="flex gap-1">
-            <Link to="/pages" className="hover:underline">
-              Pages
+            <Link to="/" className="hover:underline">
+              Home
             </Link>
             <span aria-hidden>/</span>
           </li>
@@ -180,7 +180,7 @@ function PageView({ page, pages, isNew }: { page: PageMeta; pages: PageMeta[]; i
                   onClick={() => {
                     updatePage(page.id, user.id, { archived: true })
                     setPinned(page.id, false)
-                    void navigate({ to: "/pages" })
+                    void navigate({ to: "/" })
                   }}
                 >
                   Archive

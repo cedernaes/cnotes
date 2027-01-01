@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test"
-import { STATE } from "./helpers"
+import { openOverview, STATE } from "./helpers"
 
 test.describe("signed out", () => {
   test("shows the sign-in screen and the manifest", async ({ page, request }) => {
@@ -32,6 +32,7 @@ test.describe("signed in", () => {
     await expect(page.getByRole("heading", { name: "Pinned" })).toBeVisible()
     await expect(page.getByTestId("sync-status")).toHaveAttribute("data-state", "synced")
 
+    await openOverview(page)
     await page.getByRole("link", { name: "Settings" }).click()
     await expect(page.getByText("Signed in as Sara (sara)")).toBeVisible()
     await page.getByRole("link", { name: "About cnotes" }).click()
@@ -41,8 +42,8 @@ test.describe("signed in", () => {
     )
 
     // Deep link straight into a route.
-    await page.goto("/pages")
-    await expect(page.getByRole("heading", { name: "Pages" })).toBeVisible()
+    await page.goto("/archived")
+    await expect(page.getByRole("heading", { name: "Archived pages" })).toBeVisible()
     // CSP violations, hydration errors and failed requests show up here.
     expect(errors).toEqual([])
   })

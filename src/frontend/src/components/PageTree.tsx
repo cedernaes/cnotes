@@ -2,7 +2,7 @@ import type { TreeNode } from "@cnotes/shared"
 import { Link } from "@tanstack/react-router"
 import { setCollapsed, useCollapsed } from "../lib/collapsed"
 import { useCreatePage } from "../lib/useCreatePage"
-import { OpenTasks, pageTitle } from "./PageLink"
+import { OpenTasks, PageIcon, pageTitle } from "./PageLink"
 
 /** The page hierarchy with foldable levels. Highlights `currentId`. */
 export function PageTree({
@@ -59,11 +59,7 @@ export function PageTree({
                 className="flex min-h-11 min-w-0 flex-1 items-center gap-2 lg:min-h-9"
               >
                 <span aria-hidden className="flex w-5 shrink-0 justify-center">
-                  {page.emoji || (
-                    <svg viewBox="0 0 24 24" className="h-4 w-4 text-stone-400" {...stroke}>
-                      <path d="M6 3h9l4 4v14H6zM14 3v5h5" />
-                    </svg>
-                  )}
+                  <PageIcon page={page} />
                 </span>
                 <span className={`truncate ${page.title.trim() ? "" : "text-stone-400"}`}>
                   {title}

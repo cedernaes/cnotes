@@ -1,7 +1,15 @@
 import path from "node:path"
 import { expect, test } from "@playwright/test"
 import { unzipSync } from "fflate"
-import { newPage, resizeViewport, signedInPage, STATE, unique, waitForSynced } from "./helpers"
+import {
+  newPage,
+  openOverview,
+  resizeViewport,
+  signedInPage,
+  STATE,
+  unique,
+  waitForSynced,
+} from "./helpers"
 
 test.use({ storageState: STATE.sara })
 
@@ -27,7 +35,7 @@ test("shopping list: checklist, pin, open count, clear checked", async ({ page }
   await page.getByRole("button", { name: "Page actions" }).click()
   await page.getByRole("menuitem", { name: "Pin to Home" }).click()
 
-  await page.getByRole("link", { name: "Home" }).click()
+  await page.goto("/")
   const pinned = page.getByTestId("pinned").getByRole("link", { name: new RegExp(title) })
   await expect(pinned).toContainText("2")
 
@@ -54,10 +62,9 @@ test("Markdown shortcuts, subpages, move and archive", async ({ page }) => {
   await page.getByLabel("Page title").fill(child)
   await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toContainText(parent)
 
-  await page.goto("/pages")
-  const tree = page.getByTestId("page-tree")
+  const tree = await openOverview(page)
   await expect(
-    tree.locator("li", { hasText: parent }).getByRole("link", { name: child }),
+    tree.getByRole("listitem").filter({ hasText: parent }).getByRole("link", { name: child }),
   ).toBeVisible()
 
   // Move the child to the top level, then archive it.
@@ -66,14 +73,19 @@ test("Markdown shortcuts, subpages, move and archive", async ({ page }) => {
   await page.getByRole("menuitem", { name: "Move…" }).click()
   await page.getByLabel(/Move “/).selectOption({ label: "Top level" })
   await page.getByRole("button", { name: "Move", exact: true }).click()
-  await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toHaveText(`Pages/${child}`)
+  await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toHaveText(`Home/${child}`)
 
   await page.getByRole("button", { name: "Page actions" }).click()
   await page.getByRole("menuitem", { name: "Archive" }).click()
-  await expect(page).toHaveURL(/\/pages$/)
-  await expect(page.getByTestId("page-tree").getByRole("link", { name: child })).toHaveCount(0)
-  await page.getByRole("button", { name: /Show archived/ }).click()
-  await expect(page.getByRole("link", { name: child })).toBeVisible()
+  await expect(page).toHaveURL(/\/$/)
+  await openOverview(page)
+  await expect(tree.getByRole("link", { name: child })).toHaveCount(0)
+  await page.getByRole("link", { name: /^Archived/ }).click()
+  await page.getByTestId("archived").getByRole("link", { name: child }).click()
+  await page.getByRole("button", { name: "Page actions" }).click()
+  await page.getByRole("menuitem", { name: "Restore from archive" }).click()
+  await openOverview(page)
+  await expect(tree.getByRole("link", { name: child })).toBeVisible()
 })
 
 test("page emoji shows before the title everywhere", async ({ page }) => {
@@ -90,12 +102,11 @@ test("page emoji shows before the title everywhere", async ({ page }) => {
   await page.getByLabel("Another emoji").fill("🇸🇪")
   await expect(breadcrumb).toContainText(`🇸🇪${title}`)
 
-  await page.getByRole("link", { name: "Home" }).click()
-  await expect(page.getByRole("link", { name: title })).toContainText("🇸🇪")
-  await page.getByRole("link", { name: "Pages", exact: true }).click()
-  await expect(page.getByTestId("page-tree").getByRole("link", { name: title })).toContainText("🇸🇪")
-  await page.getByRole("link", { name: "Search" }).click()
-  await page.getByLabel("Search").fill(title)
+  await page.goto("/")
+  await expect(page.getByTestId("recent").getByRole("link", { name: title })).toContainText("🇸🇪")
+  const overview = await openOverview(page)
+  await expect(overview.getByRole("link", { name: title })).toContainText("🇸🇪")
+  await page.getByRole("searchbox", { name: "Search" }).fill(title)
   const result = page.getByTestId("search-results").getByRole("link", { name: title })
   await expect(result).toContainText("🇸🇪")
 
@@ -115,7 +126,8 @@ test("page overview: drawer on phones, left panel on wide screens", async ({ pag
 
   const overview = page.getByRole("navigation", { name: "Page overview" })
   await expect(overview).toHaveCount(0)
-  await page.getByRole("button", { name: "Show page overview" }).click()
+  await openOverview(page)
+  await expect(page.getByRole("searchbox", { name: "Search" })).not.toBeFocused()
   const childLink = overview.getByRole("link", { name: child })
   const parentLink = overview.getByRole("link", { name: parent })
   await expect(childLink).toHaveAttribute("aria-current", "page")
@@ -194,11 +206,13 @@ test("search finds words inside pages, including parts of Swedish compound words
   await page.keyboard.type(`Use ${word} monthly`)
   await waitForSynced(page)
 
-  await page.getByRole("link", { name: "Search" }).click()
+  await page.getByRole("button", { name: "Search pages" }).click()
+  const search = page.getByRole("searchbox", { name: "Search" })
+  await expect(search).toBeFocused()
   // The server indexes after a short debounce.
   await expect(async () => {
-    await page.getByLabel("Search").fill("")
-    await page.getByLabel("Search").fill(word.slice(4, 14).replace("ö", "o"))
+    await search.fill("")
+    await search.fill(word.slice(4, 14).replace("ö", "o"))
     await expect(
       page.getByTestId("search-results").getByRole("link", { name: new RegExp(title) }),
     ).toBeVisible({
