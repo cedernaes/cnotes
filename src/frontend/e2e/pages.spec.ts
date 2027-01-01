@@ -7,6 +7,7 @@ import {
   resizeViewport,
   signedInPage,
   STATE,
+  stopTyping,
   unique,
   waitForSynced,
 } from "./helpers"
@@ -157,6 +158,37 @@ test("page overview: drawer on phones, left panel on wide screens", async ({ pag
   await expect(childLink).toHaveAttribute("aria-current", "page")
 })
 
+test("bottom bar on phones: navigates, and hides while typing", async ({ page }) => {
+  await page.goto("/")
+  const bar = page.getByRole("navigation", { name: "Main" })
+  await bar.getByRole("button", { name: "New" }).click()
+  // A new page starts with the cursor in the title.
+  await expect(page.getByLabel("Page title")).toBeFocused()
+  await expect(bar).toHaveCount(0)
+  await page.getByLabel("Page title").fill(unique("Bar"))
+  await page.getByTestId("editor").click()
+  await page.keyboard.type("[ ] Milk")
+  await expect(bar).toHaveCount(0)
+
+  await stopTyping(page)
+  await expect(bar).toBeVisible()
+  // Ticking off a list doesn't bring up the keyboard, so the bar stays.
+  await page.getByTestId("editor").locator('input[type="checkbox"]').focus()
+  await expect(bar).toBeVisible()
+
+  // Closing the search with Escape or the back gesture brings the bar back.
+  await bar.getByRole("button", { name: "Search" }).click()
+  await expect(page.getByRole("searchbox", { name: "Search" })).toBeFocused()
+  await expect(bar).toHaveCount(0)
+  await page.keyboard.press("Escape")
+  await expect(bar).toBeVisible()
+
+  await bar.getByRole("link", { name: "Home" }).click()
+  await expect(page).toHaveURL(/\/$/)
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await expect(bar).toBeHidden()
+})
+
 test("closing the on-screen keyboard hides the cursor", async ({ page }) => {
   await newPage(page, unique("Keyboard"))
   const editor = page.getByTestId("editor")
@@ -214,7 +246,8 @@ test("search finds words inside pages, including parts of Swedish compound words
   await page.keyboard.type(`Use ${word} monthly`)
   await waitForSynced(page)
 
-  await page.getByRole("button", { name: "Search pages" }).click()
+  await stopTyping(page)
+  await page.getByRole("button", { name: "Search", exact: true }).click()
   const search = page.getByRole("searchbox", { name: "Search" })
   await expect(search).toBeFocused()
   // The server indexes after a short debounce.

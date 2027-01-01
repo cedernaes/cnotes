@@ -1,6 +1,6 @@
 import { buildTree, pagePath } from "@cnotes/shared"
 import { Link, useParams } from "@tanstack/react-router"
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { setCollapsed } from "../lib/collapsed"
 import { useCreatePage } from "../lib/useCreatePage"
 import { usePages } from "../lib/workspace"
@@ -166,7 +166,9 @@ export function PageDrawer({
   onClose: () => void
 }) {
   const ref = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
+  // A layout effect cleans up while the dialog is still in the page, so that closing it moves
+  // focus out of the search field and the bottom bar notices.
+  useLayoutEffect(() => {
     const dialog = ref.current
     if (!dialog) return
     dialog.showModal()
