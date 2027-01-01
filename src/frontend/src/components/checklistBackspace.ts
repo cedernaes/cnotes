@@ -45,12 +45,43 @@ function joinWithPreviousItem(editor: Editor, $from: ResolvedPos): boolean {
   return true
 }
 
+/** At the start of a checklist right below another one: closes the gap between them. */
+function joinWithPreviousList(editor: Editor, $from: ResolvedPos): boolean {
+  const listDepth = $from.depth - 2
+  if (listDepth < 0 || !isChecklist($from.node(listDepth))) return false
+  if ($from.index(listDepth) !== 0 || $from.index(listDepth + 1) !== 0) return false
+  const { doc, tr } = editor.state
+  const listPos = $from.before(listDepth)
+  if (!isChecklist(doc.resolve(listPos).nodeBefore)) return false
+  editor.view.dispatch(tr.join(listPos).scrollIntoView())
+  return true
+}
+
+/** In a paragraph between two checklists: removes the line and makes them one list. */
+function joinListsAround(editor: Editor, $from: ResolvedPos): boolean {
+  const paragraph = $from.parent
+  if (paragraph.type.name !== "paragraph") return false
+  const pos = $from.before()
+  const previous = editor.state.doc.resolve(pos).nodeBefore
+  const next = editor.state.doc.resolve($from.after()).nodeAfter
+  if (!isChecklist(previous) || !isChecklist(next)) return false
+  const target = endOfLastLine(previous, pos - previous.nodeSize)
+  if (target === null) return false
+
+  const tr = editor.state.tr
+  tr.delete(pos, pos + paragraph.nodeSize).join(pos)
+  tr.insert(target, paragraph.content)
+  tr.setSelection(TextSelection.create(tr.doc, target)).scrollIntoView()
+  editor.view.dispatch(tr)
+  return true
+}
+
 /**
  * Backspace at the start of a checklist item removes the line and continues at the end of the one
  * above.
  *
  * TipTap instead turns the item into a paragraph, which splits the checklist in two. Removing that
- * paragraph as well leaves two checklists with a gap between them.
+ * paragraph as well leaves two checklists with a gap between them. Backspace closes such gaps too.
  */
 export const ChecklistBackspace = Extension.create({
   name: "checklistBackspace",
@@ -63,7 +94,11 @@ export const ChecklistBackspace = Extension.create({
         if (!empty || $from.parentOffset > 0 || !$from.parent.isTextblock) return false
         // Right after typing "[ ] ", Backspace brings those characters back.
         if (editor.commands.undoInputRule()) return true
-        return joinWithPreviousItem(editor, $from)
+        return (
+          joinWithPreviousItem(editor, $from) ||
+          joinWithPreviousList(editor, $from) ||
+          joinListsAround(editor, $from)
+        )
       },
     }
   },
