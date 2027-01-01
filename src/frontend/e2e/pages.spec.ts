@@ -128,6 +128,14 @@ test("page overview: drawer on phones, left panel on wide screens", async ({ pag
   await expect(overview).toHaveCount(0)
   await openOverview(page)
   await expect(page.getByRole("searchbox", { name: "Search" })).not.toBeFocused()
+  // It covers the whole phone screen, and can be closed without going anywhere.
+  const { width, height } = page.viewportSize()!
+  const drawer = page.getByRole("dialog", { name: "Page overview" })
+  expect(await drawer.boundingBox()).toEqual({ x: 0, y: 0, width, height })
+  await drawer.getByRole("button", { name: "Close" }).click()
+  await expect(drawer).toHaveCount(0)
+  await expect(page.getByLabel("Page title")).toHaveValue(child)
+  await openOverview(page)
   const childLink = overview.getByRole("link", { name: child })
   const parentLink = overview.getByRole("link", { name: parent })
   await expect(childLink).toHaveAttribute("aria-current", "page")
