@@ -86,6 +86,7 @@ export function createPage(opts: {
     const e = new Y.Map<unknown>()
     pagesMap(doc).set(id, e)
     e.set("title", opts.title ?? "")
+    e.set("emoji", "")
     e.set("parentId", opts.parentId)
     e.set("order", generateKeyBetween(lastSiblingOrder(doc, opts.parentId), null))
     e.set("archived", false)
@@ -101,14 +102,14 @@ export function createPage(opts: {
 export function updatePage(
   id: string,
   userId: string,
-  patch: Partial<Pick<PageMeta, "title" | "archived" | "openTasks">>,
+  patch: Partial<Pick<PageMeta, "title" | "emoji" | "archived" | "openTasks">>,
 ) {
   const { doc } = getWorkspace()
   const e = entry(doc, id)
   if (!e) return
   doc.transact(() => {
     for (const [k, v] of Object.entries(patch)) if (e.get(k) !== v) e.set(k, v)
-    if (patch.title !== undefined || patch.archived !== undefined) {
+    if (patch.title !== undefined || patch.emoji !== undefined || patch.archived !== undefined) {
       e.set("updatedAt", Date.now())
       e.set("updatedBy", userId)
     }

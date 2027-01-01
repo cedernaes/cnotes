@@ -55,9 +55,9 @@ export function buildExport(loadDoc: (name: string) => Y.Doc | null, files: File
             },
           })
         : ""
-      const header = node.page.archived
-        ? `# ${node.page.title}\n\n_Archived_\n\n`
-        : `# ${node.page.title}\n\n`
+      const { emoji, title, archived } = node.page
+      const heading = `# ${emoji ? `${emoji} ` : ""}${title}\n\n`
+      const header = archived ? `${heading}_Archived_\n\n` : heading
       zip[`${dir ? dir + "/" : ""}${base}.md`] = new TextEncoder().encode(header + body)
       if (node.children.length) writeLevel(node.children, `${dir ? dir + "/" : ""}${base}`)
     }

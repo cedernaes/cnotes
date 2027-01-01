@@ -1,4 +1,5 @@
 import {
+  compareSiblings,
   CONTENT_FIELD,
   isSelfOrDescendant,
   pageDocName,
@@ -7,10 +8,13 @@ import {
 } from "@cnotes/shared"
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
 import { useEffect, useMemo, useRef, useState } from "react"
+import { Breadcrumb } from "../components/Breadcrumb"
 import { Editor } from "../components/Editor"
-import { pageTitle } from "../components/PageLink"
+import { EmojiPicker } from "../components/EmojiPicker"
+import { pageLabel } from "../components/PageLink"
 import { Button, formatRelative } from "../components/ui"
 import { useUser } from "../lib/auth"
+import { useMarkOpened } from "../lib/opened"
 import { useDoc, useProviderSynced } from "../lib/useDoc"
 import { useCreatePage } from "../lib/useCreatePage"
 import { useUsers } from "../lib/users"
@@ -40,8 +44,8 @@ function PageScreen() {
     return ready ? (
       <div className="space-y-3">
         <p>This page doesn’t exist, or hasn’t reached this device yet.</p>
-        <Link to="/pages" className="underline">
-          All pages
+        <Link to="/" className="underline">
+          Home
         </Link>
       </div>
     ) : null
@@ -52,6 +56,7 @@ function PageScreen() {
 function PageView({ page, pages, isNew }: { page: PageMeta; pages: PageMeta[]; isNew: boolean }) {
   const user = useUser()
   const users = useUsers()
+  useMarkOpened(user.id, page)
   const handle = useDoc(pageDocName(page.id))
   const synced = useProviderSynced(handle)
   const pinned = usePinned().includes(page.id)
@@ -63,8 +68,8 @@ function PageView({ page, pages, isNew }: { page: PageMeta; pages: PageMeta[]; i
   const titleRef = useRef<HTMLTextAreaElement>(null)
 
   const path = useMemo(() => pagePath(pages, page.id).slice(0, -1), [pages, page.id])
-  const children = useMemo(
-    () => pages.filter((p) => p.parentId === page.id && !p.archived),
+  const subpages = useMemo(
+    () => pages.filter((p) => p.parentId === page.id && !p.archived).sort(compareSiblings),
     [pages, page.id],
   )
   const editedBy = users.find((u) => u.id === page.updatedBy)?.displayName
@@ -97,19 +102,9 @@ function PageView({ page, pages, isNew }: { page: PageMeta; pages: PageMeta[]; i
 
   return (
     <article className="space-y-2">
-      {path.length > 0 && (
-        <nav aria-label="Breadcrumb" className="flex flex-wrap gap-1 text-sm text-stone-500">
-          {path.map((p) => (
-            <span key={p.id} className="flex gap-1">
-              <Link to="/p/$pageId" params={{ pageId: p.id }} className="hover:underline">
-                {pageTitle(p)}
-              </Link>
-              <span aria-hidden>/</span>
-            </span>
-          ))}
-        </nav>
-      )}
+      <Breadcrumb path={path} page={page} subpages={subpages} />
       <div className="flex items-start gap-2">
+        <EmojiPicker page={page} onChange={(patch) => updatePage(page.id, user.id, patch)} />
         <textarea
           ref={titleRef}
           aria-label="Page title"
@@ -125,7 +120,7 @@ function PageView({ page, pages, isNew }: { page: PageMeta; pages: PageMeta[]; i
               ;(document.querySelector(".cnotes-editor") as HTMLElement | null)?.focus()
             }
           }}
-          className="min-w-0 flex-1 resize-none overflow-hidden bg-transparent text-2xl font-semibold outline-none placeholder:text-stone-400"
+          className="min-w-0 flex-1 resize-none overflow-hidden bg-transparent pt-1 text-2xl font-semibold outline-none placeholder:text-stone-400"
         />
         <div className="relative">
           <Button
@@ -161,7 +156,7 @@ function PageView({ page, pages, isNew }: { page: PageMeta; pages: PageMeta[]; i
                   onClick={() => {
                     updatePage(page.id, user.id, { archived: true })
                     setPinned(page.id, false)
-                    void navigate({ to: "/pages" })
+                    void navigate({ to: "/" })
                   }}
                 >
                   Archive
@@ -193,26 +188,6 @@ function PageView({ page, pages, isNew }: { page: PageMeta; pages: PageMeta[]; i
         </p>
       )}
       {handle && <Editor handle={handle} pageId={page.id} user={user} autoFocus={false} />}
-      {children.length > 0 && (
-        <section className="border-t border-stone-200 pt-3 dark:border-stone-800">
-          <h2 className="mb-1 text-xs font-semibold uppercase tracking-wide text-stone-500">
-            Subpages
-          </h2>
-          <ul>
-            {children.map((c) => (
-              <li key={c.id}>
-                <Link
-                  to="/p/$pageId"
-                  params={{ pageId: c.id }}
-                  className="block py-1.5 underline-offset-2 hover:underline"
-                >
-                  {pageTitle(c)}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
     </article>
   )
 }
@@ -241,13 +216,13 @@ function MoveDialog({
   const user = useUser()
   const options = pages
     .filter((p) => !p.archived && !isSelfOrDescendant(pages, page.id, p.id))
-    .map((p) => ({ id: p.id, label: pagePath(pages, p.id).map(pageTitle).join(" / ") }))
+    .map((p) => ({ id: p.id, label: pagePath(pages, p.id).map(pageLabel).join(" / ") }))
     .sort((a, b) => a.label.localeCompare(b.label))
   const [target, setTarget] = useState(page.parentId ?? "")
   return (
     <div className="space-y-2 rounded-xl border border-stone-200 bg-white p-3 dark:border-stone-700 dark:bg-stone-800">
       <label className="block text-sm font-medium" htmlFor="move-target">
-        Move “{pageTitle(page)}” to
+        Move “{pageLabel(page)}” to
       </label>
       <select
         id="move-target"

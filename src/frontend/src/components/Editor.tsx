@@ -175,7 +175,7 @@ export function Editor({ handle, pageId, user, autoFocus }: Props) {
 
   return (
     <div>
-      <div className="sticky top-[calc(env(safe-area-inset-top)+2.6rem)] z-10 -mx-4 mb-2 flex gap-1 overflow-x-auto border-b border-stone-200 bg-stone-50/95 px-3 py-1.5 backdrop-blur dark:border-stone-800 dark:bg-stone-900/95">
+      <div className="sticky top-[calc(env(safe-area-inset-top)+2.6rem)] z-10 -mx-4 mb-2 flex gap-1 overflow-x-auto lg:-mx-8 lg:px-7 border-b border-stone-200 bg-stone-50/95 px-3 py-1.5 backdrop-blur dark:border-stone-800 dark:bg-stone-900/95">
         <Tool
           label="Checklist"
           active={state?.taskList}

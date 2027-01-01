@@ -1,7 +1,7 @@
 // Shape of the Yjs documents shared by the web app and the server.
 import * as Y from "yjs"
 
-/** The single workspace document: page tree, titles and pins. */
+/** The single workspace document: page tree, titles, emojis and pins. */
 export const WORKSPACE_DOC = "workspace"
 /** Field in a page document that holds the TipTap/ProseMirror content. */
 export const CONTENT_FIELD = "content"
@@ -30,6 +30,8 @@ export function parseDocName(name: string): DocRef | null {
 export interface PageMeta {
   id: string
   title: string
+  /** Shown before the title everywhere; empty when not set. */
+  emoji: string
   parentId: string | null
   /** Fractional index string; sorts siblings. */
   order: string
@@ -65,6 +67,7 @@ export function readPage(id: string, entry: PageEntry): PageMeta {
   return {
     id,
     title: str(entry.get("title")),
+    emoji: str(entry.get("emoji")),
     parentId: typeof parentId === "string" && parentId ? parentId : null,
     order: str(entry.get("order"), "a0"),
     archived: entry.get("archived") === true,

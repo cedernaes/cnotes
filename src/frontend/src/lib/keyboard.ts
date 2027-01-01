@@ -1,4 +1,4 @@
-import { useEffect } from "react"
+import { useEffect, useState } from "react"
 
 /** An on-screen keyboard takes at least this much height; showing a browser toolbar takes less. */
 const KEYBOARD_MIN_HEIGHT = 150
@@ -40,10 +40,43 @@ export function useBlurOnKeyboardClose() {
 
 function blurTextField() {
   const el = document.activeElement
-  if (el instanceof HTMLElement && (el.isContentEditable || el.matches("input, textarea"))) {
+  if (isTextField(el)) {
     el.blur()
     // Safari keeps showing the cursor otherwise (TipTap's blur command does this too). The
     // editor keeps its own selection, so nothing is lost.
     window.getSelection()?.removeAllRanges()
   }
+}
+
+function isTextField(el: EventTarget | null): el is HTMLElement {
+  return (
+    el instanceof HTMLElement &&
+    (el.isContentEditable || el.matches("textarea, input:not([type=checkbox], [type=file])"))
+  )
+}
+
+/** True while a text field has focus, which on a phone means the keyboard is showing. */
+export function useTyping(): boolean {
+  const [typing, setTyping] = useState(() => isTextField(document.activeElement))
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const onFocusIn = (e: FocusEvent) => {
+      clearTimeout(timer)
+      setTyping(isTextField(e.target))
+    }
+    // Wait a little: focus may be moving to another field, and a tap that takes focus away
+    // shouldn't have something new appear under the finger before it lands.
+    const onFocusOut = () => {
+      clearTimeout(timer)
+      timer = setTimeout(() => setTyping(isTextField(document.activeElement)), 150)
+    }
+    document.addEventListener("focusin", onFocusIn)
+    document.addEventListener("focusout", onFocusOut)
+    return () => {
+      clearTimeout(timer)
+      document.removeEventListener("focusin", onFocusIn)
+      document.removeEventListener("focusout", onFocusOut)
+    }
+  }, [])
+  return typing
 }

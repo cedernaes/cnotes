@@ -39,6 +39,18 @@ export async function newPage(page: Page, title: string): Promise<string> {
   return page.url()
 }
 
+/** Leaves the text field, as closing the on-screen keyboard does. Brings back the bottom bar. */
+export async function stopTyping(page: Page) {
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
+}
+
+/** Goes to the page tree on a phone and returns it. */
+export async function openOverview(page: Page) {
+  await stopTyping(page)
+  await page.getByRole("link", { name: "Pages", exact: true }).click()
+  return page.getByRole("navigation", { name: "All pages" })
+}
+
 export async function waitForSynced(page: Page) {
   await expect(page.getByTestId("sync-status")).toHaveAttribute("data-state", "synced", {
     timeout: 15_000,
