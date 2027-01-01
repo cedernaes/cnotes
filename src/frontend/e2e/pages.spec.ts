@@ -329,6 +329,33 @@ test("ticking a checklist item only ticks it: no keyboard, no scrolling", async 
   await expect(editor).not.toBeFocused()
 })
 
+test("writing continues from the checklist item you last ticked", async ({ page }) => {
+  await newPage(page, unique("Groceries"))
+  const editor = page.getByTestId("editor")
+  const items = editor.locator('ul[data-type="taskList"] > li')
+  await editor.click()
+  await page.keyboard.type("[ ] Milk")
+  await page.keyboard.press("Enter")
+  await page.keyboard.type("Bread")
+
+  // While you're writing, ticking another item doesn't move the cursor.
+  await items.nth(0).locator('input[type="checkbox"]').tap()
+  await expect(items.nth(0)).toHaveAttribute("data-checked", "true")
+  await page.keyboard.type(" rolls")
+  await expect(items.nth(1)).toHaveText(/Bread rolls$/)
+
+  await stopTyping(page)
+  await items.nth(0).locator('input[type="checkbox"]').tap()
+  await expect(items.nth(0)).toHaveAttribute("data-checked", "false")
+  await page.getByRole("button", { name: "Bold" }).tap()
+  // The cursor is in place a frame after the editor gets focus.
+  await expect
+    .poll(() => page.evaluate(() => window.getSelection()?.anchorNode?.textContent))
+    .toBe("Milk")
+  await page.keyboard.type(" 2 l")
+  await expect(items.nth(0).locator("p")).toHaveText("Milk 2 l")
+})
+
 test("two people edit the same page live", async ({ page, browser }, info) => {
   const title = unique("Packing list")
   const url = await newPage(page, title)
