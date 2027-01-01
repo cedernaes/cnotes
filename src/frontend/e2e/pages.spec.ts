@@ -103,6 +103,39 @@ test("closing the on-screen keyboard hides the cursor", async ({ page }) => {
   await expect(editor.locator("p").first()).toHaveText("XFirst line")
 })
 
+test("the keyboard capitalizes sentences, but not bullet list and checklist items", async ({
+  page,
+}) => {
+  await newPage(page, unique("Capitals"))
+  const editor = page.getByTestId("editor")
+  await editor.click()
+  await expect(editor).toHaveAttribute("autocapitalize", "sentences")
+  await page.keyboard.type("Intro")
+  await page.keyboard.press("Enter")
+  await page.keyboard.type("- ")
+  await expect(editor).toHaveAttribute("autocapitalize", "none")
+  await page.keyboard.type("mjölk")
+  await page.keyboard.press("Enter")
+  await expect(editor).toHaveAttribute("autocapitalize", "none")
+  await page.keyboard.press("Enter")
+  await expect(editor).toHaveAttribute("autocapitalize", "sentences")
+  await page.keyboard.type("[ ] bröd")
+  await expect(editor).toHaveAttribute("autocapitalize", "none")
+
+  // Tapping sets it before the editor gets focus, when the keyboard opens.
+  await editor.evaluate((el) => {
+    el.addEventListener("focus", () => {
+      el.dataset.onFocus = el.getAttribute("autocapitalize")!
+    })
+    el.blur()
+  })
+  await editor.getByText("Intro").tap()
+  await expect(editor).toHaveAttribute("data-on-focus", "sentences")
+  await editor.evaluate((el) => el.blur())
+  await editor.getByText("bröd", { exact: true }).tap()
+  await expect(editor).toHaveAttribute("data-on-focus", "none")
+})
+
 test("photos inline and file attachments", async ({ page }) => {
   await newPage(page, unique("Warranty"))
   await page.getByTestId("editor").click()
