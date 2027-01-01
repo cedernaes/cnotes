@@ -8,6 +8,7 @@ import type { DocHandle } from "../lib/sync"
 import { useDismiss } from "../lib/useDismiss"
 import { touchPage, updatePage } from "../lib/workspace"
 import { editorExtensions, looksLikeMarkdown } from "./editorExtensions"
+import { separateTextFromLists, splitLines } from "./pasteLines"
 import { activeHeading, HeadingButton, HeadingMenu } from "./HeadingMenu"
 import { ErrorText } from "./ui"
 
@@ -83,11 +84,13 @@ export function Editor({ handle, pageId, user, autoFocus }: Props) {
             looksLikeMarkdown(text) &&
             editorRef.current?.markdown
           ) {
-            const json = editorRef.current.markdown.parse(text)
+            const { markdown, schema } = editorRef.current
+            const source = separateTextFromLists(text.replace(/\r\n?/g, "\n"))
+            const { content } = schema.nodeFromJSON(markdown.parse(source))
             editorRef.current
               .chain()
               .focus()
-              .insertContent(json.content ?? [])
+              .insertContent(splitLines(content).toJSON() ?? [])
               .run()
             return true
           }

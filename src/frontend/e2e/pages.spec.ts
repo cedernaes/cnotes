@@ -151,6 +151,25 @@ test("pasted lines become separate paragraphs", async ({ page }) => {
   await expect(editor.locator("ul > li").first().locator("p")).toHaveCount(1)
 })
 
+test("pasted Markdown keeps its lines apart", async ({ page }) => {
+  await newPage(page, unique("Paste Markdown"))
+  const editor = page.getByTestId("editor")
+  await editor.click()
+  await paste(editor, {
+    "text/plain":
+      "Pancakes\nFor **four**\n- [x] Eggs\n- [ ] Milk\nWhisk it\nFry it\n```\n- a\nb\n```",
+  })
+  await expect(editor.locator(":scope > p").filter({ hasText: /./ })).toHaveText([
+    "Pancakes",
+    "For four",
+    "Whisk it",
+    "Fry it",
+  ])
+  await expect(editor.locator("strong")).toHaveText("four")
+  await expect(editor.locator('ul[data-type="taskList"] > li p')).toHaveText(["Eggs", "Milk"])
+  await expect(editor.locator("pre")).toHaveText("- a\nb")
+})
+
 test("Markdown shortcuts, subpages, move and delete", async ({ page }) => {
   const parent = unique("Home appliances")
   await newPage(page, parent)

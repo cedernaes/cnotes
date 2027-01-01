@@ -42,6 +42,17 @@ function splitPastedLines(slice: Slice, schema: Schema): Slice {
 }
 
 /**
+ * Puts an empty line between a list and unindented text right below it. Markdown otherwise reads
+ * that text as a part of the last item. Leaves code blocks as they are.
+ */
+export function separateTextFromLists(markdown: string): string {
+  return markdown.replace(
+    /^```[^]*?^```|^([ \t]*(?:[-*+]|\d+[.)])[ \t].*)\n(?=\S)(?!(?:[-*+]|\d+[.)])[ \t])/gm,
+    (match, item?: string) => (item === undefined ? match : `${item}\n\n`),
+  )
+}
+
+/**
  * Makes each line of pasted text its own paragraph. Many apps and web pages put line breaks inside
  * one paragraph, and then making the first line a heading would make all of them headings.
  */

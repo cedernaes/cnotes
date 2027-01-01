@@ -64,7 +64,8 @@ export function editorExtensions(handle: DocHandle, user: { name: string; color:
     ChecklistBackspace,
     PasteLines,
     Placeholder.configure({ placeholder: 'Write something, or type "[ ] " for a checklist…' }),
-    Markdown,
+    // Keeps single line breaks, which Markdown otherwise reads as the same line of text.
+    Markdown.configure({ markedOptions: { breaks: true } }),
     Collaboration.configure({ document: handle.doc, field: CONTENT_FIELD }),
     CollaborationCaret.configure({ provider: handle.provider, user }),
   ]
