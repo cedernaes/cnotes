@@ -21,6 +21,7 @@ export function useDraft(pages: PageMeta[]): PageMeta | null {
             // After every real order string: saving the page puts it last too.
             order: "~",
             archived: false,
+            archivedAt: 0,
             createdAt: 0,
             createdBy: "",
             updatedAt: 0,

@@ -38,6 +38,8 @@ export interface PageMeta {
   /** Fractional index string; sorts siblings. */
   order: string
   archived: boolean
+  /** When the server first saw the page as archived; 0 when it isn't, or not yet known. */
+  archivedAt: number
   createdAt: number
   createdBy: string
   updatedAt: number
@@ -74,6 +76,7 @@ export function readPage(id: string, entry: PageEntry): PageMeta {
     parentId: typeof parentId === "string" && parentId ? parentId : null,
     order: str(entry.get("order"), "a0"),
     archived: entry.get("archived") === true,
+    archivedAt: num(entry.get("archivedAt")),
     createdAt: num(entry.get("createdAt")),
     createdBy: str(entry.get("createdBy")),
     updatedAt: num(entry.get("updatedAt")),
@@ -88,6 +91,21 @@ export function listPages(doc: Y.Doc): PageMeta[] {
     if (entry instanceof Y.Map) out.push(readPage(id, entry))
   })
   return out
+}
+
+/**
+ * Notes when pages were archived. Only the server does this, so that a device with a wrong clock
+ * can't shorten the time a page stays in the archive.
+ */
+export function stampArchived(doc: Y.Doc, now: number) {
+  doc.transact(() => {
+    pagesMap(doc).forEach((entry) => {
+      if (!(entry instanceof Y.Map)) return
+      if (entry.get("archived") !== true) {
+        if (entry.has("archivedAt")) entry.delete("archivedAt")
+      } else if (!num(entry.get("archivedAt"))) entry.set("archivedAt", now)
+    })
+  })
 }
 
 export function listPinned(doc: Y.Doc): string[] {

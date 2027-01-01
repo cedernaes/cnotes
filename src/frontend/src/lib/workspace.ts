@@ -107,6 +107,8 @@ export function updatePage(
   if (!e) return
   doc.transact(() => {
     for (const [k, v] of Object.entries(patch)) if (e.get(k) !== v) e.set(k, v)
+    // The server notes the time. Clearing it makes a page archived anew start over.
+    if (patch.archived !== undefined) e.delete("archivedAt")
     if (patch.title !== undefined || patch.icon !== undefined || patch.archived !== undefined) {
       e.set("updatedAt", Date.now())
       e.set("updatedBy", userId)

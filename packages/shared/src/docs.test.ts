@@ -9,6 +9,7 @@ import {
   pagesMap,
   parseDocName,
   pinnedMap,
+  stampArchived,
   type PageMeta,
 } from "./docs"
 
@@ -21,6 +22,7 @@ function page(id: string, parentId: string | null, extra: Partial<PageMeta> = {}
     parentId,
     order: "a0",
     archived: false,
+    archivedAt: 0,
     createdAt: 0,
     createdBy: "",
     updatedAt: 0,
@@ -98,5 +100,24 @@ describe("workspace doc", () => {
     pinnedMap(doc).set("other1234", "a0")
     expect(listPages(doc)).toMatchObject([{ id: "page12345", title: "Shopping", openTasks: 3 }])
     expect(listPinned(doc)).toEqual(["other1234", "page12345"])
+  })
+})
+
+describe("stampArchived", () => {
+  it("keeps the first time a page was seen archived, until it is restored", () => {
+    const doc = new Y.Doc()
+    const entry = new Y.Map<unknown>()
+    pagesMap(doc).set("page0001", entry)
+    const archivedAt = () => listPages(doc)[0]!.archivedAt
+
+    stampArchived(doc, 1000)
+    expect(archivedAt()).toBe(0)
+    entry.set("archived", true)
+    stampArchived(doc, 2000)
+    stampArchived(doc, 3000)
+    expect(archivedAt()).toBe(2000)
+    entry.set("archived", false)
+    stampArchived(doc, 4000)
+    expect(archivedAt()).toBe(0)
   })
 })
