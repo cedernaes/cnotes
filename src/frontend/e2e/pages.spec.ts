@@ -289,6 +289,45 @@ test("two people edit the same page live", async ({ page, browser }, info) => {
   await alex.context.close()
 })
 
+test("Home lists pages you opened, and pages others changed since", async ({
+  page,
+  browser,
+}, info) => {
+  const title = unique("Pancakes")
+  const url = await newPage(page, title)
+  await waitForSynced(page)
+  await page.goto("/")
+  const recent = page.getByTestId("recent").getByRole("link", { name: title })
+  const news = page.getByTestId("news").getByRole("link", { name: title })
+  await expect(recent).toBeVisible()
+  await expect(news).toHaveCount(0)
+
+  const alex = await signedInPage(browser, "alex", info.project.name)
+  await alex.page.goto(url)
+  await alex.page.getByTestId("editor").click()
+  await alex.page.keyboard.type("3 eggs")
+  await expect(news).toContainText("by Alex")
+  // Your own change isn't news to you.
+  await alex.page.goto("/")
+  await expect(alex.page.getByTestId("recent").getByRole("link", { name: title })).toBeVisible()
+  await expect(alex.page.getByTestId("news").getByRole("link", { name: title })).toHaveCount(0)
+  await alex.context.close()
+
+  await news.click()
+  await expect(page.getByTestId("editor")).toContainText("3 eggs")
+  await page.goto("/")
+  await expect(recent).toBeVisible()
+  await expect(news).toHaveCount(0)
+
+  // Pinned pages have their own place at the top.
+  await recent.click()
+  await page.getByRole("button", { name: "Page actions" }).click()
+  await page.getByRole("menuitem", { name: "Pin to Home" }).click()
+  await page.goto("/")
+  await expect(page.getByTestId("pinned").getByRole("link", { name: title })).toBeVisible()
+  await expect(recent).toHaveCount(0)
+})
+
 test("edits made offline sync when back online", async ({ page, context, browser }, info) => {
   const title = unique("Offline list")
   const url = await newPage(page, title)

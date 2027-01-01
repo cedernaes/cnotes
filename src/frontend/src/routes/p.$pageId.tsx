@@ -13,6 +13,7 @@ import { EmojiPicker } from "../components/EmojiPicker"
 import { pageLabel, PageName } from "../components/PageLink"
 import { Button, formatRelative } from "../components/ui"
 import { useUser } from "../lib/auth"
+import { useMarkOpened } from "../lib/opened"
 import { useDoc, useProviderSynced } from "../lib/useDoc"
 import { useCreatePage } from "../lib/useCreatePage"
 import { useUsers } from "../lib/users"
@@ -54,6 +55,7 @@ function PageScreen() {
 function PageView({ page, pages, isNew }: { page: PageMeta; pages: PageMeta[]; isNew: boolean }) {
   const user = useUser()
   const users = useUsers()
+  useMarkOpened(user.id, page)
   const handle = useDoc(pageDocName(page.id))
   const synced = useProviderSynced(handle)
   const pinned = usePinned().includes(page.id)
