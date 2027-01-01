@@ -37,7 +37,7 @@ function Search() {
         }}
         placeholder="Search all pages"
         aria-label="Search"
-        className="block min-h-12 w-full rounded-xl border border-stone-300 bg-white px-4 text-base dark:border-stone-600 dark:bg-stone-800"
+        className="block min-h-12 w-full rounded-xl border px-4 text-base border-line bg-surface"
       />
       {query.trim() && (
         <div className="-mx-2">

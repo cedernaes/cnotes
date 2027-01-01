@@ -8,11 +8,6 @@ function graphemes(text: string): string[] {
   )
 }
 
-/** The first emoji in the text, or null. */
-export function firstEmoji(text: string): string | null {
-  return graphemes(text).find((g) => EMOJI_RE.test(g)) ?? null
-}
-
 /** Splits "🛒 Shopping" into its emoji and the rest; null if it doesn't start with one. */
 export function splitLeadingEmoji(title: string): { emoji: string; title: string } | null {
   const trimmed = title.trimStart()

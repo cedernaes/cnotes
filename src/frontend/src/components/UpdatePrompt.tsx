@@ -32,7 +32,7 @@ export function UpdatePrompt() {
   return (
     <div
       role="status"
-      className="fixed inset-x-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] lg:bottom-4 z-30 mx-auto flex max-w-md items-center justify-between gap-4 rounded-lg bg-stone-800 p-3 text-sm text-white shadow-lg"
+      className="fixed inset-x-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] lg:bottom-4 z-30 mx-auto flex max-w-md items-center justify-between gap-4 rounded-lg bg-surface p-3 text-sm text-ink shadow-lg"
     >
       <span>A new version is available.</span>
       <span className="flex gap-2">
@@ -40,7 +40,7 @@ export function UpdatePrompt() {
           Later
         </button>
         <button
-          className="rounded bg-white px-2 py-1 text-stone-900"
+          className="rounded bg-accent px-2 py-1 text-canvas"
           onClick={() => wbRef.current?.messageSkipWaiting()}
         >
           Reload

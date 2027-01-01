@@ -22,12 +22,12 @@ function Pages() {
           <PageTree nodes={tree} />
         </nav>
       ) : (
-        ready && <p className="text-sm text-stone-500">No pages yet.</p>
+        ready && <p className="text-sm text-muted">No pages yet.</p>
       )}
       {archivedCount > 0 && (
         <Link
           to="/archived"
-          className="inline-flex min-h-11 items-center text-sm text-stone-500 hover:underline"
+          className="inline-flex min-h-11 items-center text-sm text-muted hover:underline"
         >
           Archived ({archivedCount})
         </Link>

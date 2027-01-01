@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@cnotes/shared": "workspace:*",
+    "@fontsource/nothing-you-could-do": "^6.0.0",
     "@hocuspocus/provider": "^4.10.0",
     "@tanstack/react-router": "^1.171.0",
     "@tanstack/react-start": "^1.170.1",
@@ -27,6 +28,7 @@
     "@tiptap/react": "^3.35.2",
     "@tiptap/starter-kit": "^3.35.2",
     "fractional-indexing": "^4.0.0",
+    "lucide-react": "^1.98.0",
     "qrcode": "^1.5.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

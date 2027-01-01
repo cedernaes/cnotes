@@ -18,7 +18,7 @@ function Archived() {
     <div className="space-y-4">
       <div>
         <h1 className="text-2xl font-semibold">Archived pages</h1>
-        <p className="text-sm text-stone-500">
+        <p className="text-sm text-muted">
           Open a page and choose “Restore from archive” in its menu to bring it back.
         </p>
       </div>
@@ -29,7 +29,7 @@ function Archived() {
           ))}
         </div>
       ) : (
-        ready && <p className="text-sm text-stone-500">No archived pages.</p>
+        ready && <p className="text-sm text-muted">No archived pages.</p>
       )}
     </div>
   )

@@ -40,12 +40,14 @@ WEB_ROOT=../frontend/dist/client pnpm start   # http://localhost:3000
 | `src/frontend` | TanStack Start app (React, TSX, Vite) in SPA mode. `scripts/generate-sw.js` builds the service worker after the Vite build |
 | `src/frontend/src/lib` | Sync (Yjs documents, IndexedDB, one shared WebSocket), auth state, workspace helpers |
 | `src/frontend/src/components/Editor.tsx` | TipTap editor bound to the page's Yjs document |
+| `src/frontend/src/lib/pageIcons.ts` | The icons a page can have, and the words they are found by. Add more from [Lucide](https://lucide.dev/icons) here |
+| `src/frontend/src/styles.css` | The color scheme, as Tailwind theme colors |
 | `src/backend/src` | Fastify server: `/api` (auth, files, search, export), `/sync` (Hocuspocus), static web app |
 | `packages/shared` | Document model (page tree, pins), content helpers (text, tasks, Markdown), API schemas |
 
 ### How data flows
 
-- The **workspace document** (one Yjs doc) holds the page tree: titles, emojis, parents, order, archived,
+- The **workspace document** (one Yjs doc) holds the page tree: titles, icons, parents, order, archived,
   pins and each page's count of open checklist items.
 - Each **page document** holds the page content (`content`, a ProseMirror fragment written by TipTap).
 - Devices keep a copy of every opened document in IndexedDB and sync over `/sync` when online.

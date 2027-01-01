@@ -19,12 +19,12 @@ function Snippet({ text }: { text: string }) {
   }
   parts.push(text.slice(last))
   return (
-    <span className="line-clamp-2 text-xs text-stone-600 dark:text-stone-400">
+    <span className="line-clamp-2 text-xs text-muted">
       {parts.map((p, i) =>
         typeof p === "string" ? (
           p
         ) : (
-          <mark key={i} className="rounded bg-amber-200 px-0.5 text-inherit dark:bg-amber-700">
+          <mark key={i} className="rounded px-0.5 text-inherit bg-accent/30">
             {p.mark}
           </mark>
         ),
@@ -76,14 +76,17 @@ export function SearchResults({
     }
   }, [q])
 
-  const emojiOf = (id: string) => pages.find((p) => p.id === id)?.emoji ?? ""
+  const iconOf = (id: string) => {
+    const page = pages.find((p) => p.id === id)
+    return { icon: page?.icon ?? "", emoji: page?.emoji ?? "" }
+  }
   const shownHits = q.trim() ? hits : null
   const fullTextOnly = (shownHits ?? []).filter((h) => !titleHits.some((t) => t.id === h.pageId))
 
   return (
     <div className="space-y-2">
       {offline && (
-        <p className="px-2 text-sm text-stone-500">Offline: only page titles are searched.</p>
+        <p className="px-2 text-sm text-muted">Offline: only page titles are searched.</p>
       )}
       <ul data-testid="search-results">
         {titleHits.map((p) => {
@@ -94,7 +97,7 @@ export function SearchResults({
                 to="/p/$pageId"
                 params={{ pageId: p.id }}
                 onClick={onNavigate}
-                className="block rounded-lg px-2 py-2 hover:bg-stone-200/70 dark:hover:bg-stone-800"
+                className="block rounded-lg px-2 py-2 hover:bg-surface"
               >
                 <span className="block font-medium">
                   <PageName page={p} />
@@ -110,10 +113,10 @@ export function SearchResults({
               to="/p/$pageId"
               params={{ pageId: h.pageId }}
               onClick={onNavigate}
-              className="block rounded-lg px-2 py-2 hover:bg-stone-200/70 dark:hover:bg-stone-800"
+              className="block rounded-lg px-2 py-2 hover:bg-surface"
             >
               <span className="block font-medium">
-                <PageName page={{ title: h.title, emoji: emojiOf(h.pageId) }} />
+                <PageName page={{ title: h.title, ...iconOf(h.pageId) }} />
               </span>
               <Snippet text={h.snippet} />
             </Link>
@@ -121,7 +124,7 @@ export function SearchResults({
         ))}
       </ul>
       {shownHits && shownHits.length === 0 && titleHits.length === 0 && (
-        <p className="px-2 text-sm text-stone-500">Nothing found.</p>
+        <p className="px-2 text-sm text-muted">Nothing found.</p>
       )}
     </div>
   )

@@ -4,7 +4,7 @@ import { generateSW } from "workbox-build"
 
 const { count, size, warnings } = await generateSW({
   globDirectory: "dist/client",
-  globPatterns: ["**/*.{js,css,html,svg,png,webmanifest}"],
+  globPatterns: ["**/*.{js,css,html,svg,png,webmanifest,woff2}"],
   swDest: "dist/client/sw.js",
   // Hashed file names already bust caches.
   dontCacheBustURLsMatching: /^assets\//,

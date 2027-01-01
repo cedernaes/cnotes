@@ -26,9 +26,9 @@ export const Route = createRootRoute({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
-      { name: "theme-color", content: "#1c1917" },
+      { name: "theme-color", content: "#070d1a" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
-      { name: "apple-mobile-web-app-status-bar-style", content: "default" },
+      { name: "apple-mobile-web-app-status-bar-style", content: "black" },
       { name: "apple-mobile-web-app-title", content: APP_NAME },
       { title: APP_NAME },
     ],
@@ -104,11 +104,11 @@ function AppLayout() {
   return (
     <div className="lg:pl-72">
       <KeepPinnedOffline />
-      <aside className="fixed inset-y-0 left-0 z-20 hidden w-72 border-r border-stone-200 bg-stone-100 lg:block dark:border-stone-800 dark:bg-stone-950">
+      <aside className="fixed inset-y-0 left-0 z-20 hidden w-72 border-r lg:block border-line bg-panel">
         <PageSidebar />
       </aside>
       <div className="mx-auto flex min-h-dvh max-w-2xl flex-col lg:mx-0 lg:max-w-5xl">
-        <header className="sticky top-0 z-20 flex items-center justify-between border-b border-stone-200 bg-stone-50/95 px-4 pb-2 lg:px-8 pt-[max(0.5rem,env(safe-area-inset-top))] backdrop-blur dark:border-stone-800 dark:bg-stone-900/95">
+        <header className="sticky top-0 z-20 flex items-center justify-between border-b px-4 pb-2 lg:px-8 pt-[max(0.5rem,env(safe-area-inset-top))] backdrop-blur border-line bg-canvas/95">
           <Link to="/" className="font-semibold">
             {APP_NAME}
           </Link>
@@ -118,7 +118,7 @@ function AppLayout() {
               to="/settings"
               aria-label="Settings"
               title="Settings"
-              className="-my-2 -mr-2.5 flex h-11 w-11 items-center justify-center rounded-lg text-stone-600 hover:bg-stone-200 lg:hidden dark:text-stone-400 dark:hover:bg-stone-800"
+              className="-my-2 -mr-2.5 flex h-11 w-11 items-center justify-center rounded-lg lg:hidden text-muted hover:bg-surface"
             >
               <svg
                 viewBox="0 0 24 24"

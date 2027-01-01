@@ -16,7 +16,7 @@ function Settings() {
     <div className="space-y-8">
       <div>
         <h1 className="text-2xl font-semibold">Settings</h1>
-        <p className="text-sm text-stone-500">
+        <p className="text-sm text-muted">
           Signed in as {user.displayName}
           {user.displayName !== user.username && ` (${user.username})`}
         </p>
@@ -26,13 +26,13 @@ function Settings() {
       <ChangePassword />
       <section className="space-y-2">
         <SectionTitle>Your data</SectionTitle>
-        <p className="text-sm text-stone-600 dark:text-stone-300">
+        <p className="text-sm text-muted">
           Download every page as Markdown files, with photos and attachments, in a zip file.
         </p>
         <a
           href="/api/export"
           download
-          className="inline-flex min-h-11 items-center rounded-lg border border-stone-300 px-4 text-sm font-medium dark:border-stone-600"
+          className="inline-flex min-h-11 items-center rounded-lg border px-4 text-sm font-medium border-line"
         >
           Export everything
         </a>
@@ -104,14 +104,12 @@ function Members() {
         {users?.map((u) => (
           <li key={u.id} className="text-sm">
             {u.displayName}
-            {u.displayName !== u.username && (
-              <span className="text-stone-500"> ({u.username})</span>
-            )}
+            {u.displayName !== u.username && <span className="text-muted"> ({u.username})</span>}
           </li>
         ))}
       </ul>
       {added && (
-        <p className="text-sm text-emerald-700 dark:text-emerald-400">
+        <p className="text-sm text-accent">
           Added {added}. They sign in with that password and set up two-factor on their phone.
         </p>
       )}
@@ -163,12 +161,8 @@ function Sessions() {
           <li key={s.id} className="flex items-center gap-3 text-sm">
             <span className="flex-1">
               {s.deviceName}
-              {s.current && (
-                <span className="ml-2 text-xs text-emerald-700 dark:text-emerald-400">
-                  This device
-                </span>
-              )}
-              <span className="block text-xs text-stone-500">
+              {s.current && <span className="ml-2 text-xs text-accent">This device</span>}
+              <span className="block text-xs text-muted">
                 Last used {formatRelative(s.lastSeenAt)}
               </span>
             </span>
@@ -197,9 +191,7 @@ function ChangePassword() {
     return (
       <section className="space-y-2">
         <SectionTitle>Password</SectionTitle>
-        {done && (
-          <p className="text-sm text-emerald-700 dark:text-emerald-400">Password changed.</p>
-        )}
+        {done && <p className="text-sm text-accent">Password changed.</p>}
         <Button variant="secondary" onClick={() => setOpen(true)}>
           Change password
         </Button>

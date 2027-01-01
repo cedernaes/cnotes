@@ -175,7 +175,7 @@ export function Editor({ handle, pageId, user, autoFocus }: Props) {
 
   return (
     <div>
-      <div className="sticky top-[calc(env(safe-area-inset-top)+2.6rem)] z-10 -mx-4 mb-2 flex gap-1 overflow-x-auto lg:-mx-8 lg:px-7 border-b border-stone-200 bg-stone-50/95 px-3 py-1.5 backdrop-blur dark:border-stone-800 dark:bg-stone-900/95">
+      <div className="sticky top-[calc(env(safe-area-inset-top)+2.6rem)] z-10 -mx-4 mb-2 flex gap-1 overflow-x-auto lg:-mx-8 lg:px-7 border-b px-3 py-1.5 backdrop-blur border-line bg-canvas/95">
         <Tool
           label="Checklist"
           active={state?.taskList}
@@ -216,7 +216,7 @@ export function Editor({ handle, pageId, user, autoFocus }: Props) {
             onClick={() => editor && clearCheckedItems(editor)}
             aria-label={`Clear checked (${doneCount})`}
             title="Remove checked items"
-            className="ml-auto shrink-0 rounded-lg px-2 text-sm text-stone-600 hover:bg-stone-200 dark:text-stone-300 dark:hover:bg-stone-800"
+            className="ml-auto shrink-0 rounded-lg px-2 text-sm text-muted hover:bg-surface"
           >
             Clear ✓ {doneCount}
           </button>
@@ -245,7 +245,7 @@ export function Editor({ handle, pageId, user, autoFocus }: Props) {
           e.target.value = ""
         }}
       />
-      {uploading > 0 && <p className="mb-2 text-sm text-stone-500">Uploading…</p>}
+      {uploading > 0 && <p className="mb-2 text-sm text-muted">Uploading…</p>}
       <ErrorText>{error}</ErrorText>
       <EditorContent editor={editor} />
     </div>
@@ -271,7 +271,7 @@ function Tool({
       aria-pressed={active}
       onMouseDown={(e) => e.preventDefault()}
       onClick={onClick}
-      className={`flex h-10 w-9 shrink-0 items-center justify-center rounded-lg ${active ? "bg-stone-200 dark:bg-stone-700" : "hover:bg-stone-200 dark:hover:bg-stone-800"}`}
+      className={`flex h-10 w-9 shrink-0 items-center justify-center rounded-lg ${active ? "bg-selected" : "hover:bg-surface"}`}
     >
       <svg
         viewBox="0 0 24 24"

@@ -8,12 +8,10 @@ export function Button({
   variant?: "primary" | "secondary" | "danger" | "ghost"
 }) {
   const styles = {
-    primary:
-      "bg-stone-900 text-white hover:bg-stone-700 dark:bg-stone-100 dark:text-stone-900 dark:hover:bg-white",
-    secondary:
-      "border border-stone-300 bg-white hover:bg-stone-100 dark:border-stone-600 dark:bg-stone-800 dark:hover:bg-stone-700",
+    primary: "bg-accent text-canvas hover:bg-accent/85",
+    secondary: "border border-line bg-surface hover:bg-selected",
     danger: "bg-red-700 text-white hover:bg-red-600",
-    ghost: "hover:bg-stone-200 dark:hover:bg-stone-800",
+    ghost: "hover:bg-surface",
   }[variant]
   return (
     <button
@@ -32,10 +30,10 @@ export function Field({
     <label className="block space-y-1">
       <span className="text-sm font-medium">{label}</span>
       <input
-        className="block min-h-11 w-full rounded-lg border border-stone-300 bg-white px-3 text-base dark:border-stone-600 dark:bg-stone-800"
+        className="block min-h-11 w-full rounded-lg border px-3 text-base border-line bg-surface"
         {...props}
       />
-      {hint && <span className="block text-xs text-stone-500">{hint}</span>}
+      {hint && <span className="block text-xs text-muted">{hint}</span>}
     </label>
   )
 }
@@ -43,10 +41,7 @@ export function Field({
 export function ErrorText({ children }: { children: ReactNode }) {
   if (!children) return null
   return (
-    <p
-      role="alert"
-      className="rounded-lg bg-red-50 p-3 text-sm text-red-800 dark:bg-red-950 dark:text-red-200"
-    >
+    <p role="alert" className="rounded-lg p-3 text-sm bg-red-950 text-red-200">
       {children}
     </p>
   )
@@ -54,20 +49,12 @@ export function ErrorText({ children }: { children: ReactNode }) {
 
 export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
   return (
-    <div
-      className={`rounded-xl border border-stone-200 bg-white p-4 dark:border-stone-700 dark:bg-stone-800 ${className}`}
-    >
-      {children}
-    </div>
+    <div className={`rounded-xl border p-4 border-line bg-surface ${className}`}>{children}</div>
   )
 }
 
 export function SectionTitle({ children }: { children: ReactNode }) {
-  return (
-    <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide text-stone-500">
-      {children}
-    </h2>
-  )
+  return <h2 className="mb-3 text-sm font-medium text-muted">{children}</h2>
 }
 
 export function formatBytes(n: number): string {

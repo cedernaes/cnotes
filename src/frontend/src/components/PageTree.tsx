@@ -19,9 +19,7 @@ export function PageTree({ nodes, currentId }: { nodes: TreeNode[]; currentId?: 
             <div
               data-current={current || undefined}
               className={`group flex items-center rounded-lg ${
-                current
-                  ? "bg-amber-100 font-semibold dark:bg-amber-900/60"
-                  : "hover:bg-stone-200/70 dark:hover:bg-stone-800"
+                current ? "font-semibold bg-selected" : "hover:bg-surface"
               }`}
             >
               {children.length > 0 ? (
@@ -30,7 +28,7 @@ export function PageTree({ nodes, currentId }: { nodes: TreeNode[]; currentId?: 
                   aria-expanded={open}
                   aria-label={`Subpages of ${title}`}
                   onClick={() => setCollapsed([page.id], open)}
-                  className="flex h-11 w-8 shrink-0 items-center justify-center text-stone-500 lg:h-9"
+                  className="flex h-11 w-8 shrink-0 items-center justify-center text-muted lg:h-9"
                 >
                   <svg
                     viewBox="0 0 24 24"
@@ -52,9 +50,7 @@ export function PageTree({ nodes, currentId }: { nodes: TreeNode[]; currentId?: 
                 <span aria-hidden className="flex w-5 shrink-0 justify-center">
                   <PageIcon page={page} />
                 </span>
-                <span className={`truncate ${page.title.trim() ? "" : "text-stone-400"}`}>
-                  {title}
-                </span>
+                <span className={`truncate ${page.title.trim() ? "" : "text-muted"}`}>{title}</span>
                 <OpenTasks count={page.openTasks} />
               </Link>
               <button
@@ -65,7 +61,7 @@ export function PageTree({ nodes, currentId }: { nodes: TreeNode[]; currentId?: 
                   setCollapsed([page.id], false)
                   createPage(page.id)
                 }}
-                className="flex h-11 w-9 shrink-0 items-center justify-center text-stone-400 hover:text-stone-900 focus-visible:opacity-100 lg:h-9 lg:opacity-0 lg:group-hover:opacity-100 dark:hover:text-white"
+                className="flex h-11 w-9 shrink-0 items-center justify-center text-muted focus-visible:opacity-100 lg:h-9 lg:opacity-0 lg:group-hover:opacity-100 hover:text-ink"
               >
                 <svg viewBox="0 0 24 24" className="h-4 w-4" {...stroke}>
                   <path d="M12 5v14M5 12h14" />
@@ -73,7 +69,7 @@ export function PageTree({ nodes, currentId }: { nodes: TreeNode[]; currentId?: 
               </button>
             </div>
             {children.length > 0 && open && (
-              <div className="ml-4 border-l border-stone-300 pl-1 dark:border-stone-700">
+              <div className="ml-4 border-l pl-1 border-line">
                 <PageTree nodes={children} currentId={currentId} />
               </div>
             )}
