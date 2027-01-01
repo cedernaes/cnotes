@@ -119,7 +119,7 @@ test("Backspace closes the gap between two checklists", async ({ page }) => {
   await expect(lists.locator("p")).toHaveText(["Milk", "Bread"])
 })
 
-test("Markdown shortcuts, subpages, move and archive", async ({ page }) => {
+test("Markdown shortcuts, subpages, move and delete", async ({ page }) => {
   const parent = unique("Home appliances")
   await newPage(page, parent)
   const editor = page.getByTestId("editor")
@@ -141,7 +141,7 @@ test("Markdown shortcuts, subpages, move and archive", async ({ page }) => {
     tree.getByRole("listitem").filter({ hasText: parent }).getByRole("link", { name: child }),
   ).toBeVisible()
 
-  // Move the child to the top level, then archive it.
+  // Move the child to the top level, then delete it.
   await tree.getByRole("link", { name: child }).click()
   await page.getByRole("button", { name: "Page actions" }).click()
   await page.getByRole("menuitem", { name: "Move…" }).click()
@@ -150,17 +150,17 @@ test("Markdown shortcuts, subpages, move and archive", async ({ page }) => {
   await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toHaveText(`Home/${child}`)
 
   await page.getByRole("button", { name: "Page actions" }).click()
-  await page.getByRole("menuitem", { name: "Archive" }).click()
+  await page.getByRole("menuitem", { name: "Delete" }).click()
   await expect(page).toHaveURL(/\/$/)
   await openOverview(page)
   await expect(tree.getByRole("link", { name: child })).toHaveCount(0)
-  await page.getByRole("link", { name: /^Archived/ }).click()
-  const row = page.getByTestId("archived").getByRole("link", { name: child })
+  await page.getByRole("link", { name: /^Recently deleted/ }).click()
+  const row = page.getByTestId("deleted").getByRole("link", { name: child })
   await expect(row).toContainText("30 days left")
   await row.click()
-  await expect(page.getByText("Archived · 30 days left")).toBeVisible()
+  await expect(page.getByText("Deleted · 30 days left")).toBeVisible()
   await page.getByRole("button", { name: "Page actions" }).click()
-  await page.getByRole("menuitem", { name: "Restore from archive" }).click()
+  await page.getByRole("menuitem", { name: "Restore" }).click()
   await openOverview(page)
   await expect(tree.getByRole("link", { name: child })).toBeVisible()
 })

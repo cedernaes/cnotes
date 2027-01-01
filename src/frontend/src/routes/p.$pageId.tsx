@@ -237,7 +237,7 @@ function PageView({
                 <MenuItem onClick={() => setMoving(true)}>Move…</MenuItem>
                 {page.archived ? (
                   <MenuItem onClick={() => updatePage(page.id, user.id, { archived: false })}>
-                    Restore from archive
+                    Restore
                   </MenuItem>
                 ) : (
                   <MenuItem
@@ -247,7 +247,7 @@ function PageView({
                       void navigate({ to: "/" })
                     }}
                   >
-                    Archive
+                    Delete
                   </MenuItem>
                 )}
               </div>
@@ -257,9 +257,7 @@ function PageView({
       </div>
       <p className="text-xs text-muted">
         {page.archived && (
-          <span className="mr-2 rounded px-1.5 py-0.5 bg-selected">
-            Archived · {timeLeft(page)}
-          </span>
+          <span className="mr-2 rounded px-1.5 py-0.5 bg-selected">Deleted · {timeLeft(page)}</span>
         )}
         {pinned && (
           <span className="mr-2 inline-flex items-center gap-1">

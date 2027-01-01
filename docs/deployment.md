@@ -131,7 +131,7 @@ server {
 - Copy `data/backups/`, `data/files/` and `data/secret.key` off the server, for example with restic
   or rclone. `secret.key` is needed to read the two-factor secrets; without it, people set up
   two-factor again.
-- Pages are deleted permanently, with their photos and files, 30 days after they were archived.
+- Pages are deleted permanently, with their photos and files, 30 days after someone deletes them.
   Backups from before that still have the page, but its photos and files only if you copy `data/files/`
   without removing what has disappeared from the server.
 - To restore: stop cnotes, copy a backup to `data/cnotes.sqlite` (remove `cnotes.sqlite-wal` and

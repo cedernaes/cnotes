@@ -26,10 +26,10 @@ function Pages() {
       )}
       {archivedCount > 0 && (
         <Link
-          to="/archived"
+          to="/deleted"
           className="inline-flex min-h-11 items-center text-sm text-muted hover:underline"
         >
-          Archived ({archivedCount})
+          Recently deleted ({archivedCount})
         </Link>
       )}
     </div>

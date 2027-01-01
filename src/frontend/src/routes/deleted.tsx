@@ -5,11 +5,11 @@ import { PageRow } from "../components/PageLink"
 import { timeLeft } from "../lib/timeLeft"
 import { usePages, useWorkspaceReady } from "../lib/workspace"
 
-export const Route = createFileRoute("/archived")({
-  component: Archived,
+export const Route = createFileRoute("/deleted")({
+  component: Deleted,
 })
 
-function Archived() {
+function Deleted() {
   const pages = usePages()
   const ready = useWorkspaceReady()
   const archived = useMemo(
@@ -22,14 +22,14 @@ function Archived() {
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="text-2xl font-semibold">Archived pages</h1>
+        <h1 className="text-2xl font-semibold">Recently deleted</h1>
         <p className="text-sm text-muted">
-          Pages are deleted permanently after {ARCHIVE_DAYS} days in the archive. Open a page and
-          choose “Restore from archive” in its menu to bring it back.
+          Pages here are removed permanently after {ARCHIVE_DAYS} days. Open a page and choose
+          “Restore” in its menu to bring it back.
         </p>
       </div>
       {archived.length ? (
-        <div data-testid="archived" className="-mx-3">
+        <div data-testid="deleted" className="-mx-3">
           {archived.map((p) => (
             <PageRow
               key={p.id}
@@ -39,7 +39,7 @@ function Archived() {
           ))}
         </div>
       ) : (
-        ready && <p className="text-sm text-muted">No archived pages.</p>
+        ready && <p className="text-sm text-muted">No deleted pages.</p>
       )}
     </div>
   )

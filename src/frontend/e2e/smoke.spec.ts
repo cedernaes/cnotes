@@ -41,8 +41,8 @@ test.describe("signed in", () => {
     )
 
     // Deep link straight into a route.
-    await page.goto("/archived")
-    await expect(page.getByRole("heading", { name: "Archived pages" })).toBeVisible()
+    await page.goto("/deleted")
+    await expect(page.getByRole("heading", { name: "Recently deleted" })).toBeVisible()
     // CSP violations, hydration errors and failed requests show up here.
     expect(errors).toEqual([])
   })
