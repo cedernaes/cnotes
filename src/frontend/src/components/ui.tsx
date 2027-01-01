@@ -1,10 +1,10 @@
-import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from "react"
+import type { ComponentProps, InputHTMLAttributes, ReactNode } from "react"
 
 export function Button({
   variant = "primary",
   className = "",
   ...props
-}: ButtonHTMLAttributes<HTMLButtonElement> & {
+}: ComponentProps<"button"> & {
   variant?: "primary" | "secondary" | "danger" | "ghost"
 }) {
   const styles = {
