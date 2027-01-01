@@ -219,7 +219,7 @@ describe("files and export", () => {
     expect(res.statusCode).toBe(200)
     const zip = unzipSync(new Uint8Array(res.rawPayload))
     const md = new TextDecoder().decode(zip["Manuals.md"])
-    expect(md).toContain("# Manuals")
+    expect(md).toMatch(/^---\nid: "manuals001"\ntitle: "Manuals"\n/)
     expect(md).toContain("Dishwasher")
     expect(md).toContain(`[Bosch manual.pdf](attachments/${att.id}-Bosch%20manual.pdf)`)
     expect(new TextDecoder().decode(zip[`attachments/${att.id}-Bosch manual.pdf`])).toBe(

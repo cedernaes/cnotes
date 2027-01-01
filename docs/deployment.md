@@ -133,4 +133,5 @@ server {
   two-factor again.
 - To restore: stop cnotes, copy a backup to `data/cnotes.sqlite` (remove `cnotes.sqlite-wal` and
   `-shm`), restore `files/` and `secret.key`, start cnotes.
-- Settings → Export everything downloads all pages as Markdown with attachments.
+- Settings → Export everything downloads all pages as Markdown with attachments. Each file
+  starts with YAML front matter: title, icon, pinned, archived, and who created and updated it when.

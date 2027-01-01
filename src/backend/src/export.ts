@@ -6,8 +6,11 @@ import {
   CONTENT_FIELD,
   contentToMarkdown,
   listPages,
+  listPinned,
   pageDocName,
   WORKSPACE_DOC,
+  type PageMeta,
+  type PublicUser,
   type TreeNode,
 } from "@cnotes/shared"
 import { zipSync, type Zippable } from "fflate"
@@ -23,10 +26,51 @@ export function exportFilename(title: string): string {
   return (name || "Untitled").slice(0, 100)
 }
 
-export function buildExport(loadDoc: (name: string) => Y.Doc | null, files: FileStore): Uint8Array {
+/** A quoted string that YAML reads back exactly, whatever it contains. */
+function yamlString(s: string): string {
+  // JSON strings are valid YAML, except for a few characters YAML wants escaped.
+  return JSON.stringify(s).replace(
+    /[\u007f-\u009f\ufeff]/g,
+    (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`,
+  )
+}
+
+/** The page's metadata as YAML front matter. Leaves out what isn't set. */
+export function frontMatter(
+  page: PageMeta,
+  { pinned, userName }: { pinned: boolean; userName: (id: string) => string | undefined },
+): string {
+  const lines: string[] = []
+  const addString = (key: string, value: string | undefined) => {
+    if (value) lines.push(`${key}: ${yamlString(value)}`)
+  }
+  const addTime = (key: string, ms: number) => {
+    const date = new Date(ms)
+    if (ms > 0 && !Number.isNaN(date.getTime())) lines.push(`${key}: ${date.toISOString()}`)
+  }
+  addString("id", page.id)
+  addString("title", page.title)
+  if (page.icon) addString("icon", page.icon)
+  else addString("emoji", page.emoji)
+  if (pinned) lines.push("pinned: true")
+  if (page.archived) lines.push("archived: true")
+  addTime("created", page.createdAt)
+  addString("created_by", userName(page.createdBy))
+  addTime("updated", page.updatedAt)
+  addString("updated_by", userName(page.updatedBy))
+  return `---\n${lines.join("\n")}\n---\n`
+}
+
+export function buildExport(
+  loadDoc: (name: string) => Y.Doc | null,
+  files: FileStore,
+  users: PublicUser[],
+): Uint8Array {
   const zip: Zippable = {}
   const workspace = loadDoc(WORKSPACE_DOC)
   const pages = workspace ? listPages(workspace) : []
+  const pinned = new Set(workspace ? listPinned(workspace) : [])
+  const userNames = new Map(users.map((u) => [u.id, u.displayName]))
   const attachments = new Map(files.all().map((a) => [a.id, a]))
   const usedAttachments = new Set<string>()
 
@@ -55,10 +99,13 @@ export function buildExport(loadDoc: (name: string) => Y.Doc | null, files: File
             },
           })
         : ""
-      const { emoji, title, archived } = node.page
-      const heading = `# ${emoji ? `${emoji} ` : ""}${title}\n\n`
-      const header = archived ? `${heading}_Archived_\n\n` : heading
-      zip[`${dir ? dir + "/" : ""}${base}.md`] = new TextEncoder().encode(header + body)
+      const header = frontMatter(node.page, {
+        pinned: pinned.has(node.page.id),
+        userName: (id) => userNames.get(id),
+      })
+      zip[`${dir ? dir + "/" : ""}${base}.md`] = new TextEncoder().encode(
+        body ? `${header}\n${body}` : header,
+      )
       if (node.children.length) writeLevel(node.children, `${dir ? dir + "/" : ""}${base}`)
     }
   }
