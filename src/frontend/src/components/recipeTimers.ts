@@ -1,4 +1,4 @@
-import { timerLabel } from "@cnotes/shared"
+import { durationLabel, timerLabel } from "@cnotes/shared"
 import { mergeAttributes, Node, type Editor } from "@tiptap/core"
 import type { Node as DocNode, ResolvedPos } from "@tiptap/pm/model"
 import { Plugin, PluginKey, TextSelection } from "@tiptap/pm/state"
@@ -8,12 +8,14 @@ import { startTimer } from "../lib/timers"
 
 const key = new PluginKey<DecorationSet>("recipeTimers")
 
+/** Shows only the time, so that a long name takes no room in the text. */
 function timerButton(label: string, ms: number, onStart: () => void): HTMLElement {
   const button = document.createElement("button")
   button.type = "button"
   button.className = "recipe-timer"
   button.contentEditable = "false"
-  button.textContent = `▷ ${timerLabel(label, ms)}`
+  button.textContent = `▷ ${durationLabel(ms)}`
+  if (label) button.title = label
   button.setAttribute("aria-label", `Start timer: ${timerLabel(label, ms)}`)
   // Keeps the on-screen keyboard closed.
   button.addEventListener("mousedown", (event) => event.preventDefault())

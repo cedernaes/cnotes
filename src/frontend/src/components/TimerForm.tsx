@@ -16,12 +16,15 @@ export function TimerForm({ onAdd }: { onAdd: (name: string, ms: number) => void
       }}
       className="absolute top-full left-3 z-30 mt-1 w-64 space-y-3 rounded-xl border border-line bg-surface p-3 shadow-lg"
     >
-      <Field
-        label="Name (optional)"
-        value={name}
-        onChange={(e) => setName(e.target.value)}
-        autoComplete="off"
-      />
+      <label className="block space-y-1">
+        <span className="text-sm font-medium">Name (optional)</span>
+        <textarea
+          rows={2}
+          value={name}
+          onChange={(e) => setName(e.target.value.replace(/\n/g, " "))}
+          className="block w-full rounded-lg border border-line bg-surface px-3 py-2 text-base"
+        />
+      </label>
       <Field
         label="Minutes"
         value={minutes}

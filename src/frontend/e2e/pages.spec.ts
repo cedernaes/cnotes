@@ -456,11 +456,11 @@ test("recipe timers: added while writing, started while cooking", async ({ page 
   // Adding one puts it at the cursor, and starts nothing.
   await page.getByRole("button", { name: "Add timer", exact: true }).click()
   const form = page.getByRole("form", { name: "New timer" })
-  await form.getByLabel("Name (optional)").fill("Sauce")
+  await form.getByLabel("Name (optional)").fill("Sauce: stir now and then")
   await form.getByLabel("Minutes").fill("1,5")
   await form.getByRole("button", { name: "Add timer" }).click()
   await expect(form).toHaveCount(0)
-  await expect(steps.nth(1).getByRole("button")).toHaveText(["▷ Sauce · 1 min 30 s"])
+  await expect(steps.nth(1).getByRole("button")).toHaveText(["▷ 1 min 30 s"])
   await page.keyboard.type("and serve")
   await expect(steps.nth(1)).toContainText("and serve")
   await expect(rows).toHaveCount(0)
@@ -469,10 +469,10 @@ test("recipe timers: added while writing, started while cooking", async ({ page 
   await waitForSynced(page)
   await page.reload()
   await start("20 min").click()
-  await start("Sauce · 1 min 30 s").click()
+  await start("Sauce: stir now and then · 1 min 30 s").click()
   await expect(rows).toHaveCount(2)
   await expect(names.nth(0)).toHaveValue("Step 1")
-  await expect(names.nth(1)).toHaveValue("Sauce")
+  await expect(names.nth(1)).toHaveValue("Sauce: stir now and then")
   await names.nth(0).fill("Potatoes")
 
   // They go on across screens and reloads, and a paused one waits.

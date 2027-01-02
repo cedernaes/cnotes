@@ -59,6 +59,13 @@ export function TimerBar() {
   )
 }
 
+/** Shows a long name on several lines. */
+function fitContent(el: HTMLTextAreaElement | null) {
+  if (!el) return
+  el.style.height = "auto"
+  el.style.height = `${el.scrollHeight}px`
+}
+
 function TimerRow({ timer, now }: { timer: Timer; now: number }) {
   const page = usePages().find((p) => p.id === timer.pageId)
   const left = timeLeft(timer, now)
@@ -66,13 +73,18 @@ function TimerRow({ timer, now }: { timer: Timer; now: number }) {
   return (
     <li className={`flex items-center gap-1 py-1 pr-1 pl-3 ${done ? "bg-accent text-canvas" : ""}`}>
       <div className="min-w-0 flex-1">
-        <input
+        <textarea
+          ref={fitContent}
           aria-label="Timer name"
+          rows={1}
           value={timer.name}
           placeholder="Timer"
-          onChange={(e) => renameTimer(timer.id, e.target.value)}
+          onChange={(e) => {
+            renameTimer(timer.id, e.target.value.replace(/\n/g, " "))
+            fitContent(e.target)
+          }}
           onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
-          className={`block w-full bg-transparent text-base font-medium outline-none focus:underline ${done ? "placeholder:text-canvas" : "placeholder:text-muted"}`}
+          className={`block max-h-24 w-full resize-none bg-transparent text-base font-medium outline-none focus:underline ${done ? "placeholder:text-canvas" : "placeholder:text-muted"}`}
         />
         {page && (
           <Link
