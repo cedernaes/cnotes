@@ -90,13 +90,14 @@ function lastSiblingOrder(doc: Y.Doc, parentId: string | null): string | null {
 export function createPage(
   id: string,
   userId: string,
-  page: Pick<PageMeta, "title" | "icon" | "parentId" | "openTasks">,
+  page: Pick<PageMeta, "type" | "title" | "icon" | "parentId" | "openTasks">,
 ) {
   const { doc } = getWorkspace()
   const now = Date.now()
   doc.transact(() => {
     const e = new Y.Map<unknown>()
     pagesMap(doc).set(id, e)
+    e.set("type", page.type)
     e.set("title", page.title)
     e.set("icon", page.icon)
     e.set("parentId", page.parentId)
@@ -113,7 +114,7 @@ export function createPage(
 export function updatePage(
   id: string,
   userId: string,
-  patch: Partial<Pick<PageMeta, "title" | "icon" | "emoji" | "archived" | "openTasks">>,
+  patch: Partial<Pick<PageMeta, "type" | "title" | "icon" | "emoji" | "archived" | "openTasks">>,
 ) {
   const { doc } = getWorkspace()
   const e = entry(doc, id)
@@ -122,7 +123,12 @@ export function updatePage(
     for (const [k, v] of Object.entries(patch)) if (e.get(k) !== v) e.set(k, v)
     // The server notes the time. Clearing it makes a page archived anew start over.
     if (patch.archived !== undefined) e.delete("archivedAt")
-    if (patch.title !== undefined || patch.icon !== undefined || patch.archived !== undefined) {
+    if (
+      patch.type !== undefined ||
+      patch.title !== undefined ||
+      patch.icon !== undefined ||
+      patch.archived !== undefined
+    ) {
       e.set("updatedAt", Date.now())
       e.set("updatedBy", userId)
     }

@@ -23,4 +23,6 @@ test("shows emojis from before icons as the matching icon", () => {
   expect(pageIcon({ icon: "car", emoji: "🛒" })?.name).toBe("car")
   expect(pageIcon({ icon: "", emoji: "🦄" })).toBeNull()
   expect(pageIcon({ icon: "", emoji: "" })).toBeNull()
+  expect(pageIcon({ icon: "", emoji: "", type: "recipe" })?.name).toBe("chef-hat")
+  expect(pageIcon({ icon: "car", emoji: "", type: "recipe" })?.name).toBe("car")
 })

@@ -9,6 +9,7 @@ import {
   pageDocName,
   pagePath,
   type PageMeta,
+  type PageType,
 } from "@cnotes/shared"
 import { createFileRoute, Link, useBlocker, useNavigate } from "@tanstack/react-router"
 import { Pin } from "lucide-react"
@@ -17,6 +18,7 @@ import { Breadcrumb } from "../components/Breadcrumb"
 import { Editor } from "../components/Editor"
 import { IconPicker } from "../components/IconPicker"
 import { pageTitle } from "../components/PageLink"
+import { PageTypePicker } from "../components/PageTypePicker"
 import { Button, formatRelative } from "../components/ui"
 import { UnsavedPageDialog } from "../components/UnsavedPageDialog"
 import { useUser } from "../lib/auth"
@@ -86,7 +88,10 @@ function PageView({
 }) {
   const user = useUser()
   const [draftIcon, setDraftIcon] = useState("")
-  const page = draft ? { ...savedPage, icon: draftIcon } : savedPage
+  const [draftType, setDraftType] = useState<PageType>("text")
+  const page = draft ? { ...savedPage, icon: draftIcon, type: draftType } : savedPage
+  // The page type stays within reach for as long as you are on a page you just made.
+  const [justMade] = useState(draft)
   const users = useUsers()
   useMarkOpened(user.id, page)
   const handle = useDoc(pageDocName(page.id), draft)
@@ -152,6 +157,7 @@ function PageView({
   /** Adds a draft to the workspace, for everyone to see. */
   function saveDraft(title: string) {
     savePage(page.id, user.id, {
+      type: page.type,
       title,
       icon: page.icon,
       parentId: page.parentId,
@@ -172,6 +178,11 @@ function PageView({
       replace: true,
       resetScroll: false,
     })
+  }
+
+  function onTypeChange(type: PageType) {
+    if (draft) setDraftType(type)
+    else updatePage(page.id, user.id, { type })
   }
 
   const hasUnsavedContent = () => {
@@ -246,6 +257,11 @@ function PageView({
                 </MenuItem>
                 <MenuItem onClick={() => createPage(page.id)}>Add subpage</MenuItem>
                 <MenuItem onClick={() => setMoving(true)}>Move…</MenuItem>
+                {!justMade && (
+                  <div className="border-y border-line px-4 py-2">
+                    <PageTypePicker type={page.type} onChange={onTypeChange} />
+                  </div>
+                )}
                 {page.archived ? (
                   <MenuItem onClick={() => updatePage(page.id, user.id, { archived: false })}>
                     Restore
@@ -284,6 +300,7 @@ function PageView({
           </>
         )}
       </p>
+      {justMade && <PageTypePicker type={page.type} onChange={onTypeChange} />}
       {moving && <MoveDialog page={page} pages={pages} onClose={() => setMoving(false)} />}
       {notDownloaded && (
         <p className="rounded-lg p-3 text-sm bg-selected text-ink">

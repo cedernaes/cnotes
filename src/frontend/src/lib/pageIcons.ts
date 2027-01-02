@@ -1,5 +1,6 @@
 // The icons a page can have. Their names are stored in the workspace document, so never rename or
 // remove one. The words after each icon are what people can search for, in English and Swedish.
+import type { PageType } from "@cnotes/shared"
 import {
   createLucideIcon,
   AirVent,
@@ -616,8 +617,16 @@ const FROM_EMOJI: Record<string, string> = {
   "❤": "heart",
 }
 
+/** Shown until an icon is picked. */
+const TYPE_ICONS: Record<PageType, string> = { text: "", todo: "list-checks", recipe: "chef-hat" }
+
 /** The icon to show for a page, or null if it has none. */
-export function pageIcon(page: { icon: string; emoji: string }): PageIconDef | null {
+export function pageIcon(page: {
+  icon: string
+  emoji: string
+  type?: PageType
+}): PageIconDef | null {
+  if (!page.icon && !page.emoji) return BY_NAME.get(TYPE_ICONS[page.type ?? "text"]) ?? null
   // U+FE0F only asks for the coloured version of an emoji.
   const name = page.icon || FROM_EMOJI[page.emoji.replaceAll("\uFE0F", "")]
   return (name && BY_NAME.get(name)) || null

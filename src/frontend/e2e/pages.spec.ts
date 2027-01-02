@@ -314,6 +314,27 @@ test("page icon: search, pick, show everywhere and remove", async ({ page }) => 
   await expect(page.getByRole("button", { name: "Add icon" })).toBeVisible()
 })
 
+test("page type: pick it on a new page, change it in the menu", async ({ page }) => {
+  await page.goto("/")
+  await page.getByRole("button", { name: "New page" }).click()
+  const types = page.getByRole("group", { name: "Page type" })
+  await expect(types.getByRole("button", { name: "Text" })).toHaveAttribute("aria-pressed", "true")
+  await types.getByRole("button", { name: "Recipe" }).click()
+  await page.getByLabel("Page title").fill(unique("Meatballs"))
+  // Still there once the page has a name, and the choice was saved with it.
+  const recipe = types.getByRole("button", { name: "Recipe" })
+  await expect(recipe).toHaveAttribute("aria-pressed", "true")
+
+  await page.reload()
+  await expect(page.getByTestId("editor")).toBeVisible()
+  await expect(types).toHaveCount(0)
+  await page.getByRole("button", { name: "Page actions" }).click()
+  await expect(recipe).toHaveAttribute("aria-pressed", "true")
+  await types.getByRole("button", { name: "To-do" }).click()
+  await page.getByRole("button", { name: "Page actions" }).click()
+  await expect(types.getByRole("button", { name: "To-do" })).toHaveAttribute("aria-pressed", "true")
+})
+
 test("the page menu closes on a click outside it and on Escape", async ({ page }) => {
   await newPage(page, unique("Menu"))
   const button = page.getByLabel("Page actions")

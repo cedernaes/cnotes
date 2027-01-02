@@ -16,6 +16,7 @@ import {
 function page(id: string, parentId: string | null, extra: Partial<PageMeta> = {}): PageMeta {
   return {
     id,
+    type: "text",
     title: id,
     icon: "",
     emoji: "",
@@ -98,7 +99,9 @@ describe("workspace doc", () => {
     entry.set("openTasks", 3)
     pinnedMap(doc).set("page12345", "a1")
     pinnedMap(doc).set("other1234", "a0")
-    expect(listPages(doc)).toMatchObject([{ id: "page12345", title: "Shopping", openTasks: 3 }])
+    expect(listPages(doc)).toMatchObject([
+      { id: "page12345", type: "text", title: "Shopping", openTasks: 3 },
+    ])
     expect(listPinned(doc)).toEqual(["other1234", "page12345"])
   })
 })

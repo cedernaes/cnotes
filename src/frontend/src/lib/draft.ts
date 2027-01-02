@@ -14,6 +14,7 @@ export function useDraft(pages: PageMeta[]): PageMeta | null {
       isDraft
         ? {
             id: pageId,
+            type: "text",
             title: "",
             icon: "",
             emoji: "",

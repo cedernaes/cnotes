@@ -50,6 +50,7 @@ export function frontMatter(
   }
   addString("id", page.id)
   addString("title", page.title)
+  if (page.type !== "text") addString("type", page.type)
   if (page.icon) addString("icon", page.icon)
   else addString("emoji", page.emoji)
   if (pinned) lines.push("pinned: true")

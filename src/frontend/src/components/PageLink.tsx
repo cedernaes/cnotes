@@ -9,10 +9,14 @@ export function pageTitle(p: Pick<PageMeta, "title">): string {
 }
 
 /** Icon (if the page has one) and title. Screen readers only hear the title. */
-export function PageName({ page }: { page: Pick<PageMeta, "title" | "icon" | "emoji"> }) {
+export function PageName({
+  page,
+}: {
+  page: Pick<PageMeta, "title" | "icon" | "emoji"> & Partial<Pick<PageMeta, "type">>
+}) {
   return (
     <>
-      {(page.icon || page.emoji) && (
+      {(page.icon || page.emoji || pageIcon(page)) && (
         <span aria-hidden className="mr-1.5 inline-block align-[-0.15em]">
           <PageIcon page={page} />
         </span>
@@ -23,7 +27,11 @@ export function PageName({ page }: { page: Pick<PageMeta, "title" | "icon" | "em
 }
 
 /** The page's icon, or a plain page symbol. Sized by the surrounding text. */
-export function PageIcon({ page }: { page: Pick<PageMeta, "icon" | "emoji"> }) {
+export function PageIcon({
+  page,
+}: {
+  page: Pick<PageMeta, "icon" | "emoji"> & Partial<Pick<PageMeta, "type">>
+}) {
   const found = pageIcon(page)
   // An emoji from before pages had icons, without its colors.
   if (!found && page.emoji) return <span className="leading-none grayscale">{page.emoji}</span>
