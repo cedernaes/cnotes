@@ -1,3 +1,4 @@
+import { durationLabel } from "@cnotes/shared"
 import { Link, useLocation } from "@tanstack/react-router"
 import { Pause, Play, X } from "lucide-react"
 import { useEffect, useState, type ReactNode } from "react"
@@ -104,9 +105,15 @@ function TimerRow({ timer, now }: { timer: Timer; now: number }) {
           </Link>
         )}
       </div>
-      <span role="timer" className="px-1 text-xl font-semibold tabular-nums">
-        {done ? "Done" : clock(left)}
-      </span>
+      <div className="px-1 text-right whitespace-nowrap">
+        <span role="timer" className="block text-xl leading-6 font-semibold tabular-nums">
+          {done ? "Done" : clock(left)}
+        </span>
+        <span className={`block text-xs ${done ? "" : "text-muted"}`}>
+          {done ? "" : "of "}
+          {durationLabel(timer.total)}
+        </span>
+      </div>
       {!done &&
         (timer.endsAt === null ? (
           <RowButton label="Resume timer" onClick={() => resumeTimer(timer.id)}>

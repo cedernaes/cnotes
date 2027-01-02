@@ -491,6 +491,8 @@ test("recipe timers: added while writing, started while cooking", async ({ page 
   await expect(sauce).toHaveAttribute("data-state", "running")
   await expect(rows).toHaveCount(2)
   await expect(names.nth(1)).toHaveValue("Sauce: stir now and then")
+  await expect(rows.nth(0)).toContainText("of 20 min")
+  await expect(rows.nth(1)).toContainText("of 1 min 30 s")
   await names.nth(0).fill("Potatoes")
 
   // They go on across screens and reloads, and a paused one waits.
