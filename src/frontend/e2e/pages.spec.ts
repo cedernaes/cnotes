@@ -437,6 +437,46 @@ test("new to-do and recipe pages start with lists to fill in", async ({ page }) 
   await expect(editor.locator("h2")).toHaveCount(2)
 })
 
+test("recipe timers: from a step and from the toolbar, named, several at once", async ({
+  page,
+}) => {
+  await page.clock.install()
+  const title = unique("Potatoes")
+  await newPage(page, title)
+  await page.getByRole("button", { name: "Recipe", exact: true }).click()
+  const editor = page.getByTestId("editor")
+  await editor.locator('ul[data-kind="steps"] p').click()
+  await page.keyboard.type("Boil for 20-25 minuter")
+  await page.getByRole("button", { name: "Start timer: Step 1, 20 min" }).click()
+
+  await page.getByRole("button", { name: "Timer", exact: true }).click()
+  const form = page.getByRole("form", { name: "New timer" })
+  await form.getByLabel("Name (optional)").fill("Sauce")
+  await form.getByLabel("Minutes").fill("1,5")
+  await form.getByRole("button", { name: "Start timer" }).click()
+  await expect(form).toHaveCount(0)
+
+  const rows = page.getByRole("region", { name: "Timers" }).getByRole("listitem")
+  const names = rows.getByLabel("Timer name")
+  await expect(rows).toHaveCount(2)
+  await expect(names.nth(0)).toHaveValue("Step 1")
+  await expect(names.nth(1)).toHaveValue("Sauce")
+  await names.nth(0).fill("Potatoes")
+
+  // They go on across screens and reloads, and a paused one waits.
+  await rows.nth(0).getByRole("button", { name: "Pause timer" }).click()
+  const paused = await rows.nth(0).getByRole("timer").textContent()
+  await page.clock.fastForward(91_000)
+  await expect(rows.nth(1).getByRole("timer")).toHaveText("Done")
+  await expect(rows.nth(0).getByRole("timer")).toHaveText(paused!)
+  await page.goto("/")
+  await expect(names.nth(0)).toHaveValue("Potatoes")
+  await rows.nth(1).getByRole("button", { name: "Stop timer" }).click()
+  await expect(rows).toHaveCount(1)
+  await rows.nth(0).getByRole("link", { name: title }).click()
+  await expect(page.getByLabel("Page title")).toHaveValue(title)
+})
+
 test("the page menu closes on a click outside it and on Escape", async ({ page }) => {
   await newPage(page, unique("Menu"))
   const button = page.getByLabel("Page actions")

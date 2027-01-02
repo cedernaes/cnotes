@@ -112,6 +112,9 @@ html[data-dragging-page] * {
   content: counter(step);
   @apply ml-2 min-w-4 text-right text-accent tabular-nums;
 }
+.cnotes-editor .step-timer {
+  @apply ml-1.5 inline-block rounded-lg border border-line bg-surface px-2 text-sm whitespace-nowrap text-accent select-none;
+}
 .cnotes-editor p.is-editor-empty:first-child::before {
   content: attr(data-placeholder);
   @apply pointer-events-none float-left h-0 text-muted;

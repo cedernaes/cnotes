@@ -7,15 +7,17 @@ import {
 } from "@cnotes/shared"
 import type { Editor as TiptapEditor } from "@tiptap/core"
 import { EditorContent, useEditor, useEditorState } from "@tiptap/react"
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
+import { useCallback, useEffect, useRef, useState, type ReactNode, type Ref } from "react"
 import { ApiError } from "../lib/api"
 import { userColor } from "../lib/ids"
 import type { DocHandle } from "../lib/sync"
 import { useDismiss } from "../lib/useDismiss"
+import { canKeepScreenOn, useKeepScreenOn } from "../lib/useWakeLock"
 import { touchPage, updatePage } from "../lib/workspace"
 import { editorExtensions, looksLikeMarkdown } from "./editorExtensions"
 import { activeHeading, HeadingButton, HeadingMenu } from "./HeadingMenu"
 import { activeRecipeList, toggleRecipeList } from "./recipeLists"
+import { TimerForm } from "./TimerForm"
 import { ErrorText } from "./ui"
 
 interface Props {
@@ -83,7 +85,10 @@ export function Editor({ handle, pageId, type, user, autoFocus }: Props) {
 
   const editor = useEditor(
     {
-      extensions: editorExtensions(handle, { name: user.displayName, color: userColor(user.id) }),
+      extensions: editorExtensions(handle, pageId, {
+        name: user.displayName,
+        color: userColor(user.id),
+      }),
       autofocus: autoFocus ? "end" : false,
       editorProps: {
         attributes: { class: "cnotes-editor", "data-testid": "editor", spellcheck: "true" },
@@ -115,7 +120,7 @@ export function Editor({ handle, pageId, type, user, autoFocus }: Props) {
         },
       },
     },
-    [handle],
+    [handle, pageId],
   )
   const editorRef = useRef<TiptapEditor | null>(null)
   useEffect(() => {
@@ -140,6 +145,12 @@ export function Editor({ handle, pageId, type, user, autoFocus }: Props) {
   const headingButton = useRef<HTMLButtonElement>(null)
   const closeHeadingMenu = useCallback(() => setHeadingMenuLeft(null), [setHeadingMenuLeft])
   useDismiss(headingMenuLeft !== null, closeHeadingMenu, toolbar, headingButton)
+
+  const [timerFormOpen, setTimerFormOpen] = useState(false)
+  const timerButton = useRef<HTMLButtonElement>(null)
+  const closeTimerForm = useCallback(() => setTimerFormOpen(false), [setTimerFormOpen])
+  useDismiss(timerFormOpen, closeTimerForm, toolbar, timerButton)
+  const [screenOn, setScreenOn] = useKeepScreenOn()
 
   // Keep the open-task count (shown in page lists) and "last edited" in the workspace.
   const [doneCount, setDoneCount] = useState(0)
@@ -230,6 +241,21 @@ export function Editor({ handle, pageId, type, user, autoFocus }: Props) {
                 {kind === "ingredients" ? "Ingredients" : "Steps"}
               </button>
             ))}
+          {type === "recipe" && (
+            <Tool
+              ref={timerButton}
+              label="Timer"
+              active={timerFormOpen}
+              onClick={() => setTimerFormOpen((open) => !open)}
+            >
+              <path d="M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 9v4l2.5 2M9.5 2h5" />
+            </Tool>
+          )}
+          {type === "recipe" && canKeepScreenOn() && (
+            <Tool label="Keep screen on" active={screenOn} onClick={() => setScreenOn((on) => !on)}>
+              <path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6 19 19M5 19l1.4-1.4M17.6 6.4 19 5" />
+            </Tool>
+          )}
           <Tool
             label="Checklist"
             active={state?.taskList}
@@ -297,6 +323,9 @@ export function Editor({ handle, pageId, type, user, autoFocus }: Props) {
             </button>
           )}
         </div>
+        {type === "recipe" && timerFormOpen && (
+          <TimerForm pageId={pageId} onClose={closeTimerForm} />
+        )}
         {editor && headingMenuLeft !== null && (
           <HeadingMenu
             editor={editor}
@@ -337,11 +366,13 @@ export function Editor({ handle, pageId, type, user, autoFocus }: Props) {
 }
 
 function Tool({
+  ref,
   label,
   active,
   onClick,
   children,
 }: {
+  ref?: Ref<HTMLButtonElement>
   label: string
   active?: boolean
   onClick: () => void
@@ -349,6 +380,7 @@ function Tool({
 }) {
   return (
     <button
+      ref={ref}
       type="button"
       aria-label={label}
       title={label}

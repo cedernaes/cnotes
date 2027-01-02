@@ -13,6 +13,7 @@ import { LoginScreen, SetupScreen } from "../components/AuthScreens"
 import { BottomBar } from "../components/BottomBar"
 import { PageSidebar, SETTINGS_ICON } from "../components/PageSidebar"
 import { SyncIndicator } from "../components/SyncIndicator"
+import { TimerBar } from "../components/TimerBar"
 import { UpdatePrompt } from "../components/UpdatePrompt"
 import { AuthProvider, useAuth } from "../lib/auth"
 import { useBlurOnKeyboardClose } from "../lib/keyboard"
@@ -138,6 +139,7 @@ function AppLayout() {
         <main className="flex-1 px-4 pt-4 pb-[calc(9rem+env(safe-area-inset-bottom))] lg:px-8">
           <Outlet />
         </main>
+        <TimerBar />
         <BottomBar />
       </div>
     </div>

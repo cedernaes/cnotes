@@ -10,6 +10,7 @@ import { ChecklistBackspace } from "./checklistBackspace"
 import type { DocHandle } from "../lib/sync"
 import { formatBytes } from "./ui"
 import { RecipeTaskList } from "./recipeLists"
+import { StepTimers } from "./stepTimers"
 import { TaskItem } from "./taskItem"
 
 export const HEADING_LEVELS = [1, 2, 3, 4] as const
@@ -48,7 +49,11 @@ export const FileAttachment = Node.create({
   },
 })
 
-export function editorExtensions(handle: DocHandle, user: { name: string; color: string }) {
+export function editorExtensions(
+  handle: DocHandle,
+  pageId: string,
+  user: { name: string; color: string },
+) {
   return [
     StarterKit.configure({
       // Undo history comes from Yjs (Collaboration), so each person undoes only their own edits.
@@ -60,6 +65,7 @@ export function editorExtensions(handle: DocHandle, user: { name: string; color:
     TaskItem.configure({ nested: true }),
     Image.configure({ inline: false, allowBase64: false }),
     FileAttachment,
+    StepTimers.configure({ pageId }),
     ChecklistBackspace,
     Placeholder.configure({ placeholder: 'Write something, or type "[ ] " for a checklist…' }),
     Markdown,
