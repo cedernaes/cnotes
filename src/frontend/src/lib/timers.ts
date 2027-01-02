@@ -94,13 +94,12 @@ export function renameTimer(id: string, name: string) {
 export function changeTimer(source: string, { name, ms }: { name: string; ms: number }) {
   const timer = getTimer(source)
   if (!timer) return
-  const now = Date.now()
-  const left = Math.max(0, timeLeft(timer, now) + ms - timer.total)
+  const longer = ms - timer.total
   change(timer.id, (t) => ({
     name: name || t.name,
     total: ms,
-    left,
-    endsAt: t.endsAt === null ? null : now + left,
+    left: Math.max(0, t.left + longer),
+    endsAt: t.endsAt === null ? null : t.endsAt + longer,
   }))
 }
 
