@@ -521,6 +521,40 @@ test("Home shows a recipe in progress until it's done or started over", async ({
   await expect(card).toHaveCount(0)
 })
 
+test("to-do pages: hide done, uncheck all to use the list again, clear", async ({ page }) => {
+  await newPage(page, unique("Packing list"))
+  await page.getByRole("button", { name: "To-do", exact: true }).click()
+  const editor = page.getByTestId("editor")
+  const lines = editor.locator("li p")
+  const boxes = editor.locator('input[type="checkbox"]')
+  const button = (name: string) => page.getByRole("button", { name })
+  await lines.first().click()
+  await page.keyboard.type("Passport")
+  await page.keyboard.press("Enter")
+  await page.keyboard.type("Socks")
+  await expect(button("Uncheck all")).toBeDisabled()
+
+  await boxes.first().check()
+  await expect(page.getByText("1 of 2 done")).toBeVisible()
+  await button("Hide done").click()
+  await expect(lines.first()).toBeHidden()
+  await expect(lines.nth(1)).toBeVisible()
+  await waitForSynced(page)
+  await page.reload()
+  await expect(lines.nth(1)).toBeVisible()
+  await expect(lines.first()).toBeHidden()
+
+  await button("Uncheck all").click()
+  await expect(lines.first()).toBeVisible()
+  await expect(boxes.first()).not.toBeChecked()
+
+  await button("Hide done").click()
+  await boxes.first().check()
+  await expect(lines.first()).toBeVisible()
+  await button("Clear checked (1)").click()
+  await expect(lines).toHaveText(["Socks"])
+})
+
 test("the page menu closes on a click outside it and on Escape", async ({ page }) => {
   await newPage(page, unique("Menu"))
   const button = page.getByLabel("Page actions")
