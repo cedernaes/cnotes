@@ -107,12 +107,25 @@ function PageView({
   const [draftIcon, setDraftIcon] = useState("")
   const [draftType, setDraftType] = useState<PageType>("text")
   const page = draft ? { ...savedPage, icon: draftIcon, type: draftType } : savedPage
-  // The page type stays within reach for as long as you are on a page you just made.
+  /** You made the page just now, so all its content is on this device. */
   const [justMade] = useState(draft)
   const users = useUsers()
   useMarkOpened(user.id, page)
   const handle = useDoc(pageDocName(page.id), draft)
   const synced = useProviderSynced(handle)
+  // The page type is chosen while making the page: until it has a name and something is written.
+  // After that it's in the page menu, where it isn't changed by accident.
+  const [written, setWritten] = useState(false)
+  const choosingType = draft || (justMade && !written)
+  useEffect(() => {
+    if (!justMade || !handle) return
+    const { doc } = handle
+    const check = () => {
+      if (!isStartContent(doc)) setWritten(true)
+    }
+    doc.on("update", check)
+    return () => doc.off("update", check)
+  }, [justMade, handle])
   const pinned = usePinned().includes(page.id)
   const createPage = useCreatePage()
   const navigate = useNavigate()
@@ -289,7 +302,7 @@ function PageView({
                 </MenuItem>
                 <MenuItem onClick={() => createPage(page.id)}>Add subpage</MenuItem>
                 <MenuItem onClick={() => setMoving(true)}>Move…</MenuItem>
-                {!justMade && (
+                {!choosingType && (
                   <div className="border-y border-line px-4 py-2">
                     <PageTypePicker type={page.type} onChange={onTypeChange} />
                   </div>
@@ -332,7 +345,7 @@ function PageView({
           </>
         )}
       </p>
-      {justMade && <PageTypePicker type={page.type} onChange={onTypeChange} />}
+      {choosingType && <PageTypePicker type={page.type} onChange={onTypeChange} />}
       {moving && <MoveDialog page={page} pages={pages} onClose={() => setMoving(false)} />}
       {notDownloaded && (
         <p className="rounded-lg p-3 text-sm bg-selected text-ink">

@@ -2,6 +2,7 @@ import path from "node:path"
 import { expect, test } from "@playwright/test"
 import { unzipSync } from "fflate"
 import {
+  changePageType,
   newPage,
   openOverview,
   placeCursor,
@@ -348,7 +349,7 @@ test("recipes: nothing to clear or left to do; Start over unticks everything", a
   const clear = page.getByRole("button", { name: "Clear checked (1)" })
   await expect(clear).toBeVisible()
 
-  await page.getByRole("button", { name: "Recipe", exact: true }).click()
+  await changePageType(page, "Recipe")
   await expect(clear).toHaveCount(0)
   const row = (await openOverview(page)).getByRole("listitem").filter({ hasText: title })
   await expect(row).toBeVisible()
@@ -375,7 +376,7 @@ test("recipes: several ingredient and step lists", async ({ page }) => {
   await page.keyboard.type("- 500 g mince")
   await page.keyboard.press("Enter")
   await page.keyboard.type("1 egg")
-  await page.getByRole("button", { name: "Recipe", exact: true }).click()
+  await changePageType(page, "Recipe")
   await ingredientsButton.click()
   await expect(ingredients.locator("li p")).toHaveText(["500 g mince", "1 egg"])
   await expect(ingredientsButton).toHaveAttribute("aria-pressed", "true")
@@ -431,8 +432,10 @@ test("new recipe pages start with lists to fill in", async ({ page }) => {
   await page.keyboard.type("3 dl flour")
   await expect(editor.locator('ul[data-kind="ingredients"] p')).toHaveText(["3 dl flour"])
 
+  // Once something is written, the type is only in the page menu, out of the way.
+  await expect(page.getByRole("group", { name: "Page type" })).toHaveCount(0)
   // What's written stays when the type changes.
-  await pick("Text")
+  await changePageType(page, "Text")
   await expect(editor.locator('ul[data-kind="ingredients"] p')).toHaveText(["3 dl flour"])
   await expect(editor.locator("h2")).toHaveCount(2)
 })
