@@ -29,6 +29,7 @@ function page(id: string, parentId: string | null, extra: Partial<PageMeta> = {}
     updatedAt: 0,
     updatedBy: "",
     openTasks: 0,
+    progress: null,
     ...extra,
   }
 }

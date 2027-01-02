@@ -7,8 +7,10 @@ import {
   pageDocName,
   pagesMap,
   pinnedMap,
+  readPage,
   WORKSPACE_DOC,
   type PageMeta,
+  type RecipeProgress,
   type TreeNode,
 } from "@cnotes/shared"
 import { generateKeyBetween } from "fractional-indexing"
@@ -133,6 +135,18 @@ export function updatePage(
       e.set("updatedBy", userId)
     }
   })
+}
+
+/** Notes how far along a recipe is, for Home. It's no edit of the page. */
+export function setRecipeProgress(id: string, progress: RecipeProgress) {
+  const { doc } = getWorkspace()
+  const e = entry(doc, id)
+  if (!e) return
+  const old = readPage(id, e).progress
+  const keys = ["steps", "stepsDone", "ingredients", "ingredientsDone"] as const
+  if (keys.every((k) => (old?.[k] ?? 0) === progress[k])) return
+  // One value, so that it's never half of one device's count and half of another's.
+  e.set("progress", { ...progress, at: Date.now() })
 }
 
 /** Marks a page as just edited (for "recent" and "last edited by"). Throttled by the caller. */

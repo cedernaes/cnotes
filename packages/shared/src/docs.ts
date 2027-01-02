@@ -1,5 +1,6 @@
 // Shape of the Yjs documents shared by the web app and the server.
 import * as Y from "yjs"
+import type { RecipeProgress } from "./content"
 import { toPageType, type PageType } from "./pageTypes"
 
 /** The single workspace document: page tree, titles, icons and pins. */
@@ -51,6 +52,8 @@ export interface PageMeta {
   updatedBy: string
   /** Number of unchecked checklist items, maintained by the clients. Always 0 for recipes. */
   openTasks: number
+  /** How far along a recipe is, and when that last changed. Null for other pages. */
+  progress: (RecipeProgress & { at: number }) | null
 }
 
 export type PageEntry = Y.Map<unknown>
@@ -69,6 +72,18 @@ function str(v: unknown, fallback = ""): string {
 }
 function num(v: unknown): number {
   return typeof v === "number" && Number.isFinite(v) ? v : 0
+}
+
+function readProgress(value: unknown): PageMeta["progress"] {
+  if (typeof value !== "object" || value === null) return null
+  const p = value as Record<string, unknown>
+  return {
+    steps: num(p.steps),
+    stepsDone: num(p.stepsDone),
+    ingredients: num(p.ingredients),
+    ingredientsDone: num(p.ingredientsDone),
+    at: num(p.at),
+  }
 }
 
 export function readPage(id: string, entry: PageEntry): PageMeta {
@@ -91,6 +106,7 @@ export function readPage(id: string, entry: PageEntry): PageMeta {
     // A recipe is used again and again, so what isn't ticked in it is nothing left to do. The
     // stored number is kept, for when the page gets another type.
     openTasks: type === "recipe" ? 0 : num(entry.get("openTasks")),
+    progress: type === "recipe" ? readProgress(entry.get("progress")) : null,
   }
 }
 

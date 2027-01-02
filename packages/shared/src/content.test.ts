@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest"
 import * as Y from "yjs"
-import { attachmentIds, contentToMarkdown, contentToText, countTasks } from "./content"
+import {
+  attachmentIds,
+  contentToMarkdown,
+  contentToText,
+  countTasks,
+  isCooking,
+  recipeProgress,
+} from "./content"
 
 type Spec =
   | string
@@ -139,5 +146,38 @@ describe("content helpers", () => {
     expect(contentToMarkdown(fragment(["paragraph", {}, "2 * 3 = [6]"]))).toBe(
       "2 \\* 3 = \\[6\\]\n",
     )
+  })
+})
+
+describe("recipe progress", () => {
+  const list = (kind: string | null, ...checked: boolean[]): Child => [
+    "taskList",
+    kind ? { kind } : {},
+    ...checked.map((c): Child => ["taskItem", { checked: c }, ["paragraph", {}, "Line"]]),
+  ]
+
+  it("adds up all ingredient and step lists, and no other checklists", () => {
+    const recipe = fragment(
+      list("ingredients", true, true, false),
+      list("steps", true, false),
+      list("ingredients", false),
+      list("steps", false),
+      list(null, true),
+    )
+    expect(recipeProgress(recipe)).toEqual({
+      steps: 3,
+      stepsDone: 1,
+      ingredients: 4,
+      ingredientsDone: 2,
+    })
+  })
+
+  it("is cooking from the first tick until the last step", () => {
+    const cooking = (...lists: Child[]) => isCooking(recipeProgress(fragment(...lists)))
+    expect(cooking(list("ingredients", false), list("steps", false))).toBe(false)
+    expect(cooking(list("ingredients", true), list("steps", false))).toBe(true)
+    expect(cooking(list("ingredients", false), list("steps", true))).toBe(false)
+    expect(cooking(list("ingredients", true, false))).toBe(true)
+    expect(cooking(list("ingredients", true))).toBe(false)
   })
 })

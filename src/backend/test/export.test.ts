@@ -17,6 +17,7 @@ const page: PageMeta = {
   updatedAt: 0,
   updatedBy: "",
   openTasks: 0,
+  progress: null,
 }
 const names: Record<string, string> = { u1: "Alex", u2: "Kim" }
 const userName = (id: string) => names[id]

@@ -83,6 +83,39 @@ export function countTasks(fragment: Y.XmlFragment): { open: number; done: numbe
   return { open, done }
 }
 
+export interface RecipeProgress {
+  steps: number
+  stepsDone: number
+  ingredients: number
+  ingredientsDone: number
+}
+
+/** How far along a recipe is, over all its ingredient and step lists. */
+export function recipeProgress(fragment: Y.XmlFragment): RecipeProgress {
+  const progress = { steps: 0, stepsDone: 0, ingredients: 0, ingredientsDone: 0 }
+  const walk = (el: Y.XmlElement | Y.XmlFragment) => {
+    for (const c of children(el)) {
+      if (!(c instanceof Y.XmlElement)) continue
+      const kind = c.nodeName === "taskList" ? c.getAttribute("kind") : undefined
+      if (kind !== "steps" && kind !== "ingredients") {
+        walk(c)
+        continue
+      }
+      const { open, done } = countTasks(c as unknown as Y.XmlFragment)
+      progress[kind] += open + done
+      progress[`${kind}Done`] += done
+    }
+  }
+  walk(fragment)
+  return progress
+}
+
+/** True from the first tick until every step is done, or every ingredient if it has no steps. */
+export function isCooking(p: RecipeProgress): boolean {
+  if (!p.stepsDone && !p.ingredientsDone) return false
+  return p.steps ? p.stepsDone < p.steps : p.ingredientsDone < p.ingredients
+}
+
 /** Attachment ids referenced by images and file chips. */
 export function attachmentIds(fragment: Y.XmlFragment): string[] {
   const ids = new Set<string>()

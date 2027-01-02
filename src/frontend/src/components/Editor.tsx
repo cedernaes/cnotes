@@ -2,6 +2,7 @@ import {
   CONTENT_FIELD,
   countTasks,
   FILE_URL_PREFIX,
+  recipeProgress,
   type Attachment,
   type PageType,
 } from "@cnotes/shared"
@@ -13,7 +14,7 @@ import { userColor } from "../lib/ids"
 import type { DocHandle } from "../lib/sync"
 import { useDismiss } from "../lib/useDismiss"
 import { canKeepScreenOn, useKeepScreenOn } from "../lib/useWakeLock"
-import { touchPage, updatePage } from "../lib/workspace"
+import { setRecipeProgress, touchPage, updatePage } from "../lib/workspace"
 import { editorExtensions, looksLikeMarkdown } from "./editorExtensions"
 import { activeHeading, HeadingButton, HeadingMenu } from "./HeadingMenu"
 import { activeRecipeList, toggleRecipeList } from "./recipeLists"
@@ -162,6 +163,7 @@ export function Editor({ handle, pageId, type, user, autoFocus }: Props) {
       const { open, done } = countTasks(fragment)
       setDoneCount(done)
       updatePage(pageId, user.id, { openTasks: open })
+      if (type === "recipe") setRecipeProgress(pageId, recipeProgress(fragment))
     }
     const onUpdate = (_u: Uint8Array, origin: unknown) => {
       if (timer) clearTimeout(timer)
@@ -182,7 +184,7 @@ export function Editor({ handle, pageId, type, user, autoFocus }: Props) {
       }
       handle.doc.off("update", onUpdate)
     }
-  }, [handle, pageId, user.id])
+  }, [handle, pageId, type, user.id])
 
   async function insertFiles(files: File[]) {
     setError("")

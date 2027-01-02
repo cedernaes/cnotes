@@ -1,6 +1,6 @@
-import { pagePath, type PageMeta } from "@cnotes/shared"
+import { isCooking, pagePath, type PageMeta, type RecipeProgress } from "@cnotes/shared"
 import { createFileRoute, Link } from "@tanstack/react-router"
-import { useMemo } from "react"
+import { useMemo, useState } from "react"
 import { OpenTasks, PageIcon, pageTitle } from "../components/PageLink"
 import { formatRelative, SectionTitle } from "../components/ui"
 import { useUser } from "../lib/auth"
@@ -11,6 +11,8 @@ import { usePages, usePinned, useWorkspaceReady } from "../lib/workspace"
 
 const OPENED_COUNT = 5
 const NEWS_COUNT = 3
+/** A recipe left half-ticked is no longer being cooked after this long. */
+const COOKING_FOR = 24 * 3600_000
 
 export const Route = createFileRoute("/")({
   component: Home,
@@ -24,6 +26,20 @@ function Home() {
   const opened = useOpened(user.id)
   const ready = useWorkspaceReady()
 
+  const [openedAt] = useState(() => Date.now())
+  const cooking = useMemo(
+    () =>
+      pages
+        .filter(
+          (p) =>
+            !p.archived &&
+            p.progress &&
+            isCooking(p.progress) &&
+            p.progress.at > openedAt - COOKING_FOR,
+        )
+        .sort((a, b) => b.progress!.at - a.progress!.at),
+    [pages, openedAt],
+  )
   const pinnedPages = useMemo(() => {
     const byId = new Map(pages.map((p) => [p.id, p]))
     return pinned.flatMap((id) => byId.get(id) ?? []).filter((p) => !p.archived)
@@ -54,6 +70,16 @@ function Home() {
       <h1 className="pt-3 font-hand text-[1.7rem] leading-snug break-words lg:text-[2.6rem]">
         {greeting(user.displayName)}
       </h1>
+      {cooking.length > 0 && (
+        <section>
+          <SectionTitle>Cooking now</SectionTitle>
+          <div data-testid="cooking" className="space-y-3">
+            {cooking.map((p) => (
+              <CookingCard key={p.id} page={p} progress={p.progress!} />
+            ))}
+          </div>
+        </section>
+      )}
       <section>
         <SectionTitle>Pinned</SectionTitle>
         {pinnedPages.length ? (
@@ -113,6 +139,35 @@ function Home() {
         </section>
       )}
     </div>
+  )
+}
+
+/** A recipe in progress. The bar follows the steps, or the ingredients if it has no steps. */
+function CookingCard({ page, progress: p }: { page: PageMeta; progress: RecipeProgress }) {
+  const parts = [
+    p.steps > 0 && `${p.stepsDone} of ${p.steps} steps`,
+    p.ingredients > 0 && `${p.ingredientsDone} of ${p.ingredients} ingredients`,
+  ]
+  const share = p.steps ? p.stepsDone / p.steps : p.ingredientsDone / p.ingredients
+  return (
+    <Link
+      to="/p/$pageId"
+      params={{ pageId: page.id }}
+      className="block rounded-xl border border-accent bg-surface p-4 hover:bg-selected"
+    >
+      <span className="flex items-center gap-3">
+        <span aria-hidden className="text-xl">
+          <PageIcon page={page} />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate font-medium">{pageTitle(page)}</span>
+          <span className="block text-sm text-muted">{parts.filter(Boolean).join(" · ")}</span>
+        </span>
+      </span>
+      <span aria-hidden className="mt-3 block h-1 overflow-hidden rounded-full bg-line">
+        <span className="block h-full bg-accent" style={{ width: `${share * 100}%` }} />
+      </span>
+    </Link>
   )
 }
 

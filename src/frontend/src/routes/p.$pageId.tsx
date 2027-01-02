@@ -9,6 +9,7 @@ import {
   isStartContent,
   pageDocName,
   pagePath,
+  recipeProgress,
   setStartContent,
   type PageMeta,
   type PageType,
@@ -37,6 +38,7 @@ import {
   createPage as savePage,
   movePage,
   setPinned,
+  setRecipeProgress,
   updatePage,
   usePages,
   usePinned,
@@ -178,6 +180,9 @@ function PageView({
       parentId: page.parentId,
       openTasks: handle ? countTasks(handle.doc.getXmlFragment(CONTENT_FIELD)).open : 0,
     })
+    if (handle && page.type === "recipe") {
+      setRecipeProgress(page.id, recipeProgress(handle.doc.getXmlFragment(CONTENT_FIELD)))
+    }
     sync.publish(pageDocName(page.id))
   }
 
