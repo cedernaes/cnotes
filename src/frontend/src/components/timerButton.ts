@@ -1,5 +1,4 @@
 import { durationLabel, timerLabel } from "@cnotes/shared"
-import { clock } from "../lib/durations"
 import { getTimer, subscribeToTimers, timeLeft, toggleTimer } from "../lib/timers"
 
 export interface TimerButtonOptions {
@@ -29,9 +28,9 @@ function refreshAll() {
 }
 
 /**
- * A button in the text that starts a timer. While the timer goes, the button is highlighted, and
- * shows the time left with a circle that fills up. Pressing it then pauses and resumes the timer,
- * and turns off the alarm when the time is up.
+ * A button in the text that starts a timer. It always says how long the timer is: the time left is
+ * in the timer bar. While the timer goes, the button is highlighted, with a circle that fills up.
+ * Pressing it then pauses and resumes the timer, and turns off the alarm when the time is up.
  */
 export function createTimerButton({ source, pageId, ms, label, name }: TimerButtonOptions) {
   const dom = document.createElement("button")
@@ -42,6 +41,7 @@ export function createTimerButton({ source, pageId, ms, label, name }: TimerButt
   dom.contentEditable = "false"
   if (label) dom.title = label
   circle.setAttribute("aria-hidden", "true")
+  text.textContent = durationLabel(ms)
   dom.append(circle, text)
   // Keeps the on-screen keyboard closed.
   dom.addEventListener("mousedown", (event) => event.preventDefault())
@@ -57,7 +57,6 @@ export function createTimerButton({ source, pageId, ms, label, name }: TimerButt
     circle.className = timer ? "recipe-timer-circle" : ""
     circle.textContent = timer ? "" : "▷"
     circle.style.setProperty("--filled", timer ? `${(1 - left / timer.total) * 100}%` : "0%")
-    text.textContent = !timer ? durationLabel(ms) : state === "done" ? "Done" : clock(left)
     dom.setAttribute("aria-label", `${action} timer: ${timerLabel(label, ms)}`)
     return state === "running"
   }
