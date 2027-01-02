@@ -3,7 +3,7 @@ import { Link, useLocation } from "@tanstack/react-router"
 import { Pause, Play, X } from "lucide-react"
 import { useEffect, useState, type ReactNode } from "react"
 import { beep } from "../lib/alarm"
-import { clock } from "../lib/durations"
+import { clock, clockSince } from "../lib/durations"
 import {
   pauseTimer,
   removeTimer,
@@ -106,8 +106,13 @@ function TimerRow({ timer, now }: { timer: Timer; now: number }) {
         )}
       </div>
       <div className="px-1 text-right whitespace-nowrap">
-        <span role="timer" className="block text-xl leading-6 font-semibold tabular-nums">
-          {done ? "Done" : clock(left)}
+        <span className="block leading-6 tabular-nums">
+          <span role="timer" className="text-xl font-semibold">
+            {done ? "Done" : clock(left)}
+          </span>
+          {done && timer.endsAt !== null && (
+            <span className="text-sm font-medium"> {clockSince(timer.endsAt, now)} ago</span>
+          )}
         </span>
         <span className={`block text-xs ${done ? "" : "text-muted"}`}>
           {done ? "" : "of "}

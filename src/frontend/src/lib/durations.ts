@@ -69,7 +69,12 @@ export function clock(ms: number): string {
   return `${h ? `${h}:${pad(m)}` : m}:${pad(seconds % 60)}`
 }
 
-/** The same the other way around, for changing a timer. Leaves out what's 0. */
+/** How long ago something was, as on a clock. Counts whole seconds that have passed. */
+export function clockSince(time: number, now: number): string {
+  return clock(Math.floor(Math.max(0, now - time) / SECOND) * SECOND)
+}
+
+/** What `toDuration` does, the other way around, for changing a timer. Leaves out what's 0. */
 export function splitDuration(ms: number): [hours: string, minutes: string, seconds: string] {
   const seconds = Math.round(ms / SECOND)
   const text = (n: number) => (n ? String(n) : "")
