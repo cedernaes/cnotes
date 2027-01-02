@@ -53,7 +53,7 @@ export function IconPicker({
         }}
         className="flex h-11 w-11 items-center justify-center rounded-lg text-2xl hover:bg-surface"
       >
-        {hasIcon ? (
+        {hasIcon || current ? (
           <PageIcon page={page} />
         ) : (
           <SmilePlus className="h-6 w-6 text-muted" strokeWidth={1.7} aria-hidden />

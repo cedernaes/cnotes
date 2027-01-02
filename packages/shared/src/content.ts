@@ -2,6 +2,7 @@
 // y-prosemirror) without a browser: plain text for search, open task
 // counts, attachment references and Markdown export.
 import * as Y from "yjs"
+import { timerLabel } from "./duration"
 
 type Node = Y.XmlElement | Y.XmlText | Y.XmlHook
 
@@ -24,10 +25,15 @@ function inlineText(el: Y.XmlElement | Y.XmlFragment): string {
     if (c instanceof Y.XmlText) out += textOf(c)
     else if (c instanceof Y.XmlElement) {
       if (c.nodeName === "hardBreak") out += "\n"
+      else if (c.nodeName === "timer") out += timerText(c)
       else out += inlineText(c)
     }
   }
   return out
+}
+
+function timerText(el: Y.XmlElement): string {
+  return timerLabel(String(el.getAttribute("name") ?? ""), Number(el.getAttribute("ms")) || 0)
 }
 
 /** Plain text of the page, one line per block. */
@@ -81,6 +87,39 @@ export function countTasks(fragment: Y.XmlFragment): { open: number; done: numbe
   }
   walk(fragment)
   return { open, done }
+}
+
+export interface RecipeProgress {
+  steps: number
+  stepsDone: number
+  ingredients: number
+  ingredientsDone: number
+}
+
+/** How far along a recipe is, over all its ingredient and step lists. */
+export function recipeProgress(fragment: Y.XmlFragment): RecipeProgress {
+  const progress = { steps: 0, stepsDone: 0, ingredients: 0, ingredientsDone: 0 }
+  const walk = (el: Y.XmlElement | Y.XmlFragment) => {
+    for (const c of children(el)) {
+      if (!(c instanceof Y.XmlElement)) continue
+      const kind = c.nodeName === "taskList" ? c.getAttribute("kind") : undefined
+      if (kind !== "steps" && kind !== "ingredients") {
+        walk(c)
+        continue
+      }
+      const { open, done } = countTasks(c as unknown as Y.XmlFragment)
+      progress[kind] += open + done
+      progress[`${kind}Done`] += done
+    }
+  }
+  walk(fragment)
+  return progress
+}
+
+/** True from the first tick until every step is done, or every ingredient if it has no steps. */
+export function isCooking(p: RecipeProgress): boolean {
+  if (!p.stepsDone && !p.ingredientsDone) return false
+  return p.steps ? p.stepsDone < p.steps : p.ingredientsDone < p.ingredients
 }
 
 /** Attachment ids referenced by images and file chips. */
@@ -161,6 +200,7 @@ function inlineMarkdown(el: Y.XmlElement | Y.XmlFragment, opts: MarkdownOptions)
       }
     } else if (c instanceof Y.XmlElement) {
       if (c.nodeName === "hardBreak") out += "  \n"
+      else if (c.nodeName === "timer") out += `(⏲ ${escapeText(timerText(c))})`
       else if (c.nodeName === "image") out += imageMarkdown(c, opts)
       else out += inlineMarkdown(c, opts)
     }

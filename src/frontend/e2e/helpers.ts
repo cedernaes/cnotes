@@ -40,6 +40,12 @@ export async function newPage(page: Page, title: string): Promise<string> {
   return page.url()
 }
 
+/** Changes what a page is for, in the page menu. */
+export async function changePageType(page: Page, type: "Text" | "Recipe") {
+  await page.getByRole("button", { name: "Page actions" }).click()
+  await page.getByRole("group", { name: "Page type" }).getByRole("button", { name: type }).click()
+}
+
 /** Leaves the text field, as closing the on-screen keyboard does. Brings back the bottom bar. */
 export async function stopTyping(page: Page) {
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())

@@ -14,6 +14,7 @@ export function useDraft(pages: PageMeta[]): PageMeta | null {
       isDraft
         ? {
             id: pageId,
+            type: "text",
             title: "",
             icon: "",
             emoji: "",
@@ -27,6 +28,7 @@ export function useDraft(pages: PageMeta[]): PageMeta | null {
             updatedAt: 0,
             updatedBy: "",
             openTasks: 0,
+            progress: null,
           }
         : null,
     [isDraft, pageId, parent],

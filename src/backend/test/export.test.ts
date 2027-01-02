@@ -4,6 +4,7 @@ import { frontMatter } from "../src/export"
 
 const page: PageMeta = {
   id: "groceries01",
+  type: "text",
   title: "Groceries",
   icon: "",
   emoji: "",
@@ -16,14 +17,16 @@ const page: PageMeta = {
   updatedAt: 0,
   updatedBy: "",
   openTasks: 0,
+  progress: null,
 }
 const names: Record<string, string> = { u1: "Alex", u2: "Kim" }
 const userName = (id: string) => names[id]
 
 describe("front matter", () => {
   it("holds all the page's metadata", () => {
-    const full = {
+    const full: PageMeta = {
       ...page,
+      type: "recipe",
       icon: "milk",
       emoji: "🛒",
       archived: true,
@@ -36,6 +39,7 @@ describe("front matter", () => {
       `---
 id: "groceries01"
 title: "Groceries"
+type: "recipe"
 icon: "milk"
 pinned: true
 archived: true

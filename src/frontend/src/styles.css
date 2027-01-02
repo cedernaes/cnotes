@@ -11,6 +11,8 @@
   --color-muted: #8d9aaf;
   --color-ink: #e4eaf3;
   --color-accent: #8db4f5;
+  /* Only for what you are about to change. */
+  --color-edit: #f2d16b;
   --font-hand: "Nothing You Could Do", cursive;
 }
 
@@ -100,6 +102,35 @@ html[data-dragging-page] * {
 }
 .cnotes-editor ul[data-type="taskList"] ul[data-type="taskList"] {
   @apply mt-1;
+}
+/* A recipe's steps are numbered, from 1 in every list. */
+.cnotes-editor ul[data-kind="steps"] {
+  counter-reset: step;
+}
+.cnotes-editor ul[data-kind="steps"] > li {
+  counter-increment: step;
+}
+.cnotes-editor ul[data-kind="steps"] > li > label::after {
+  content: counter(step);
+  @apply ml-2 min-w-4 text-right text-accent tabular-nums;
+}
+.cnotes-editor .recipe-timer {
+  @apply ml-1.5 inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface px-2 align-baseline text-sm whitespace-nowrap text-accent tabular-nums select-none;
+}
+.cnotes-editor .recipe-timer[data-state="paused"] {
+  @apply border-accent;
+}
+.cnotes-editor .recipe-timer:is([data-state="running"], [data-state="done"]) {
+  @apply border-accent bg-accent font-semibold text-canvas;
+}
+/* The one that the toolbar would edit, while you are writing. */
+.ProseMirror-focused .recipe-timer.recipe-timer-active {
+  @apply outline-2 outline-offset-1 outline-edit;
+}
+/* Fills up clockwise as the time passes. */
+.cnotes-editor .recipe-timer-circle {
+  @apply h-3.5 w-3.5 rounded-full border-[1.5px] border-current;
+  background: conic-gradient(currentColor var(--filled), transparent 0);
 }
 .cnotes-editor p.is-editor-empty:first-child::before {
   content: attr(data-placeholder);

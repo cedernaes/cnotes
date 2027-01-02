@@ -6,17 +6,23 @@ import {
   countTasks,
   isPageId,
   isSelfOrDescendant,
+  isStartContent,
   pageDocName,
   pagePath,
+  recipeProgress,
+  setStartContent,
   type PageMeta,
+  type PageType,
 } from "@cnotes/shared"
 import { createFileRoute, Link, useBlocker, useNavigate } from "@tanstack/react-router"
+import type { Editor as TiptapEditor } from "@tiptap/core"
 import { Pin } from "lucide-react"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Breadcrumb } from "../components/Breadcrumb"
 import { Editor } from "../components/Editor"
 import { IconPicker } from "../components/IconPicker"
 import { pageTitle } from "../components/PageLink"
+import { PageTypePicker } from "../components/PageTypePicker"
 import { Button, formatRelative } from "../components/ui"
 import { UnsavedPageDialog } from "../components/UnsavedPageDialog"
 import { useUser } from "../lib/auth"
@@ -32,6 +38,7 @@ import {
   createPage as savePage,
   movePage,
   setPinned,
+  setRecipeProgress,
   updatePage,
   usePages,
   usePinned,
@@ -72,6 +79,18 @@ function PageScreen() {
   return <PageView key={pageId} page={page} pages={pages} isNew={!!isNew} draft={page === draft} />
 }
 
+/** TipTap keeps the editor on its element. */
+type EditorElement = HTMLElement & { editor?: TiptapEditor }
+
+function firstEmptyLine(editor: TiptapEditor): number | null {
+  let found: number | null = null
+  editor.state.doc.descendants((node, pos) => {
+    if (found === null && node.isTextblock && !node.content.size) found = pos + 1
+    return found === null
+  })
+  return found
+}
+
 function PageView({
   page: savedPage,
   pages,
@@ -86,11 +105,27 @@ function PageView({
 }) {
   const user = useUser()
   const [draftIcon, setDraftIcon] = useState("")
-  const page = draft ? { ...savedPage, icon: draftIcon } : savedPage
+  const [draftType, setDraftType] = useState<PageType>("text")
+  const page = draft ? { ...savedPage, icon: draftIcon, type: draftType } : savedPage
+  /** You made the page just now, so all its content is on this device. */
+  const [justMade] = useState(draft)
   const users = useUsers()
   useMarkOpened(user.id, page)
   const handle = useDoc(pageDocName(page.id), draft)
   const synced = useProviderSynced(handle)
+  // The page type is chosen while making the page: until it has a name and something is written.
+  // After that it's in the page menu, where it isn't changed by accident.
+  const [written, setWritten] = useState(false)
+  const choosingType = draft || (justMade && !written)
+  useEffect(() => {
+    if (!justMade || !handle) return
+    const { doc } = handle
+    const check = () => {
+      if (!isStartContent(doc)) setWritten(true)
+    }
+    doc.on("update", check)
+    return () => doc.off("update", check)
+  }, [justMade, handle])
   const pinned = usePinned().includes(page.id)
   const createPage = useCreatePage()
   const navigate = useNavigate()
@@ -152,11 +187,15 @@ function PageView({
   /** Adds a draft to the workspace, for everyone to see. */
   function saveDraft(title: string) {
     savePage(page.id, user.id, {
+      type: page.type,
       title,
       icon: page.icon,
       parentId: page.parentId,
       openTasks: handle ? countTasks(handle.doc.getXmlFragment(CONTENT_FIELD)).open : 0,
     })
+    if (handle && page.type === "recipe") {
+      setRecipeProgress(page.id, recipeProgress(handle.doc.getXmlFragment(CONTENT_FIELD)))
+    }
     sync.publish(pageDocName(page.id))
   }
 
@@ -174,9 +213,21 @@ function PageView({
     })
   }
 
+  function onTypeChange(type: PageType) {
+    // A page whose content may still be on its way from the server isn't known to be empty.
+    if (handle && (justMade || synced) && isStartContent(handle.doc)) {
+      setStartContent(handle.doc, type)
+    }
+    if (draft) setDraftType(type)
+    else updatePage(page.id, user.id, { type })
+  }
+
   const hasUnsavedContent = () => {
-    const content = handle?.doc.getXmlFragment(CONTENT_FIELD)
-    return draft && !!content && (!!contentToText(content) || attachmentIds(content).length > 0)
+    if (!draft || !handle) return false
+    const content = handle.doc.getXmlFragment(CONTENT_FIELD)
+    return (
+      !isStartContent(handle.doc) && (!!contentToText(content) || attachmentIds(content).length > 0)
+    )
   }
   const leaving = useBlocker({
     shouldBlockFn: ({ current, next }) => current.pathname !== next.pathname && hasUnsavedContent(),
@@ -214,7 +265,12 @@ function PageView({
           onKeyDown={(e) => {
             if (e.key === "Enter") {
               e.preventDefault()
-              ;(document.querySelector(".cnotes-editor") as HTMLElement | null)?.focus()
+              const editor = (document.querySelector(".cnotes-editor") as EditorElement | null)
+                ?.editor
+              // A new list or recipe is ready to be written from its first empty line.
+              if (handle && isStartContent(handle.doc))
+                editor?.commands.focus(firstEmptyLine(editor))
+              else editor?.commands.focus()
             }
           }}
           className="min-w-0 flex-1 resize-none overflow-hidden bg-transparent pt-1 text-2xl font-semibold outline-none placeholder:text-muted"
@@ -246,6 +302,11 @@ function PageView({
                 </MenuItem>
                 <MenuItem onClick={() => createPage(page.id)}>Add subpage</MenuItem>
                 <MenuItem onClick={() => setMoving(true)}>Move…</MenuItem>
+                {!choosingType && (
+                  <div className="border-y border-line px-4 py-2">
+                    <PageTypePicker type={page.type} onChange={onTypeChange} />
+                  </div>
+                )}
                 {page.archived ? (
                   <MenuItem onClick={() => updatePage(page.id, user.id, { archived: false })}>
                     Restore
@@ -284,6 +345,7 @@ function PageView({
           </>
         )}
       </p>
+      {choosingType && <PageTypePicker type={page.type} onChange={onTypeChange} />}
       {moving && <MoveDialog page={page} pages={pages} onClose={() => setMoving(false)} />}
       {notDownloaded && (
         <p className="rounded-lg p-3 text-sm bg-selected text-ink">
@@ -291,7 +353,9 @@ function PageView({
           online. Tip: pin pages you need offline.
         </p>
       )}
-      {handle && <Editor handle={handle} pageId={page.id} user={user} autoFocus={false} />}
+      {handle && (
+        <Editor handle={handle} pageId={page.id} type={page.type} user={user} autoFocus={false} />
+      )}
     </article>
   )
 }

@@ -78,7 +78,7 @@ export function SearchResults({
 
   const iconOf = (id: string) => {
     const page = pages.find((p) => p.id === id)
-    return { icon: page?.icon ?? "", emoji: page?.emoji ?? "" }
+    return { icon: page?.icon ?? "", emoji: page?.emoji ?? "", type: page?.type }
   }
   const shownHits = q.trim() ? hits : null
   const fullTextOnly = (shownHits ?? []).filter((h) => !titleHits.some((t) => t.id === h.pageId))

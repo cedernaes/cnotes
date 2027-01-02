@@ -2,6 +2,9 @@ import { Extension, type Editor } from "@tiptap/core"
 import type { Node, ResolvedPos } from "@tiptap/pm/model"
 import { TextSelection } from "@tiptap/pm/state"
 
+/** Ingredients and steps stay apart, also when nothing is left between them. */
+const sameKind = (a: Node, b: Node) => a.attrs.kind === b.attrs.kind
+
 const isChecklist = (node: Node | null | undefined): node is Node => node?.type.name === "taskList"
 
 /**
@@ -24,7 +27,8 @@ function joinWithPreviousList(editor: Editor, $from: ResolvedPos): boolean {
   if ($from.index(listDepth) !== 0 || $from.index(listDepth + 1) !== 0) return false
   const { doc, tr } = editor.state
   const listPos = $from.before(listDepth)
-  if (!isChecklist(doc.resolve(listPos).nodeBefore)) return false
+  const previous = doc.resolve(listPos).nodeBefore
+  if (!isChecklist(previous) || !sameKind(previous, $from.node(listDepth))) return false
   editor.view.dispatch(tr.join(listPos).scrollIntoView())
   return true
 }
@@ -36,7 +40,7 @@ function joinListsAround(editor: Editor, $from: ResolvedPos): boolean {
   const pos = $from.before()
   const previous = editor.state.doc.resolve(pos).nodeBefore
   const next = editor.state.doc.resolve($from.after()).nodeAfter
-  if (!isChecklist(previous) || !isChecklist(next)) return false
+  if (!isChecklist(previous) || !isChecklist(next) || !sameKind(previous, next)) return false
   const target = endOfLastLine(previous, pos - previous.nodeSize)
   if (target === null) return false
 

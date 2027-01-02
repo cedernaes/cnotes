@@ -2,6 +2,7 @@ import path from "node:path"
 import { expect, test } from "@playwright/test"
 import { unzipSync } from "fflate"
 import {
+  changePageType,
   newPage,
   openOverview,
   placeCursor,
@@ -312,6 +313,291 @@ test("page icon: search, pick, show everywhere and remove", async ({ page }) => 
   await page.getByRole("button", { name: "Change icon" }).click()
   await picker.getByRole("button", { name: "Remove icon" }).click()
   await expect(page.getByRole("button", { name: "Add icon" })).toBeVisible()
+})
+
+test("page type: pick it on a new page, change it in the menu", async ({ page }) => {
+  await page.goto("/")
+  await page.getByRole("button", { name: "New page" }).click()
+  const types = page.getByRole("group", { name: "Page type" })
+  await expect(types.getByRole("button", { name: "Text" })).toHaveAttribute("aria-pressed", "true")
+  await types.getByRole("button", { name: "Recipe" }).click()
+  await page.getByLabel("Page title").fill(unique("Meatballs"))
+  // Still there once the page has a name, and the choice was saved with it.
+  const recipe = types.getByRole("button", { name: "Recipe" })
+  await expect(recipe).toHaveAttribute("aria-pressed", "true")
+
+  await page.reload()
+  await expect(page.getByTestId("editor")).toBeVisible()
+  await expect(types).toHaveCount(0)
+  await page.getByRole("button", { name: "Page actions" }).click()
+  await expect(recipe).toHaveAttribute("aria-pressed", "true")
+  await types.getByRole("button", { name: "Text" }).click()
+  await page.getByRole("button", { name: "Page actions" }).click()
+  await expect(types.getByRole("button", { name: "Text" })).toHaveAttribute("aria-pressed", "true")
+})
+
+test("recipes: nothing to clear or left to do; Start over unticks everything", async ({ page }) => {
+  const title = unique("Pancakes")
+  await newPage(page, title)
+  const editor = page.getByTestId("editor")
+  await editor.click()
+  await page.keyboard.type("[ ] 3 eggs")
+  await page.keyboard.press("Enter")
+  await page.keyboard.type("6 dl milk")
+  const boxes = editor.locator('input[type="checkbox"]')
+  await boxes.first().check()
+  const clear = page.getByRole("button", { name: "Clear checked (1)" })
+  await expect(clear).toBeVisible()
+
+  await changePageType(page, "Recipe")
+  await expect(clear).toHaveCount(0)
+  const row = (await openOverview(page)).getByRole("listitem").filter({ hasText: title })
+  await expect(row).toBeVisible()
+  await expect(row.getByTitle("1 left to do")).toHaveCount(0)
+
+  await page.goBack()
+  const startOver = page.getByRole("button", { name: "Start over" })
+  await startOver.click()
+  await expect(boxes.first()).not.toBeChecked()
+  await expect(editor.locator("li p")).toHaveText(["3 eggs", "6 dl milk"])
+  await expect(startOver).toHaveCount(0)
+})
+
+test("recipes: several ingredient and step lists", async ({ page }) => {
+  await newPage(page, unique("Meatballs and sauce"))
+  const editor = page.getByTestId("editor")
+  const ingredients = editor.locator(':scope > ul[data-kind="ingredients"]')
+  const steps = editor.locator(':scope > ul[data-kind="steps"]')
+  const ingredientsButton = page.getByRole("button", { name: "Ingredients" })
+  const stepsButton = page.getByRole("button", { name: "Steps" })
+
+  // A list from before the page was a recipe keeps its lines.
+  await editor.click()
+  await page.keyboard.type("- 500 g mince")
+  await page.keyboard.press("Enter")
+  await page.keyboard.type("1 egg")
+  await changePageType(page, "Recipe")
+  await ingredientsButton.click()
+  await expect(ingredients.locator("li p")).toHaveText(["500 g mince", "1 egg"])
+  await expect(ingredientsButton).toHaveAttribute("aria-pressed", "true")
+
+  // From inside one kind of list, the other button starts a new list below.
+  await stepsButton.click()
+  await page.keyboard.type("Mix")
+  await page.keyboard.press("Enter")
+  await page.keyboard.type("Fry")
+  await expect(steps.locator("li p")).toHaveText(["Mix", "Fry"])
+  await expect(ingredients.locator("li")).toHaveCount(2)
+
+  // A second pair, for the sauce.
+  await ingredientsButton.click()
+  await page.keyboard.type("2 dl cream")
+  await stepsButton.click()
+  await page.keyboard.type("Boil")
+  await expect(ingredients).toHaveCount(2)
+  await expect(steps).toHaveCount(2)
+
+  await waitForSynced(page)
+  await page.reload()
+  await expect(steps.nth(1).locator("li p")).toHaveText(["Boil"])
+  await expect(ingredients.nth(0).locator("li p")).toHaveText(["500 g mince", "1 egg"])
+  // Pressed again, a list becomes a plain checklist.
+  await placeCursor(editor, "Boil", "end")
+  await stepsButton.click()
+  await expect(steps).toHaveCount(1)
+  await expect(editor).toContainText("Boil")
+})
+
+test("new recipe pages start with lists to fill in", async ({ page }) => {
+  await page.goto("/")
+  await page.getByRole("button", { name: "New page" }).click()
+  const editor = page.getByTestId("editor")
+  const boxes = editor.locator('input[type="checkbox"]')
+  const pick = (name: string) => page.getByRole("button", { name, exact: true }).click()
+  await pick("Recipe")
+  await expect(boxes).toHaveCount(2)
+  await pick("Text")
+  await expect(boxes).toHaveCount(0)
+  await pick("Recipe")
+  await expect(editor.locator("h2")).toHaveText(["Ingredients", "Steps"])
+
+  // Nothing is written yet, so leaving asks nothing and saves nothing.
+  await page.getByRole("link", { name: "Home", exact: true }).first().click()
+  await expect(page).toHaveURL("/")
+
+  await page.getByRole("button", { name: "New page" }).click()
+  await pick("Recipe")
+  await page.getByLabel("Page title").fill(unique("Waffles"))
+  await page.keyboard.press("Enter")
+  await page.keyboard.type("3 dl flour")
+  await expect(editor.locator('ul[data-kind="ingredients"] p')).toHaveText(["3 dl flour"])
+
+  // Once something is written, the type is only in the page menu, out of the way.
+  await expect(page.getByRole("group", { name: "Page type" })).toHaveCount(0)
+  // What's written stays when the type changes.
+  await changePageType(page, "Text")
+  await expect(editor.locator('ul[data-kind="ingredients"] p')).toHaveText(["3 dl flour"])
+  await expect(editor.locator("h2")).toHaveCount(2)
+})
+
+test("recipe timers: added while writing, started while cooking", async ({ page }) => {
+  await page.clock.install()
+  const title = unique("Potatoes")
+  await newPage(page, title)
+  await page.getByRole("button", { name: "Recipe", exact: true }).click()
+  const editor = page.getByTestId("editor")
+  const steps = editor.locator('ul[data-kind="steps"] p')
+  const rows = page.getByRole("region", { name: "Timers" }).getByRole("listitem")
+  const names = rows.getByLabel("Timer name")
+  const start = (label: string) => page.getByRole("button", { name: `Start timer: ${label}` })
+  await steps.click()
+  await page.keyboard.type("Boil for 20-25 minuter")
+  await expect(start("20 min")).toBeVisible()
+  await page.keyboard.press("Enter")
+  await page.keyboard.type("Stir for 2 min")
+
+  // Adding one puts it at the cursor, and starts nothing.
+  await page.getByRole("button", { name: "Add timer", exact: true }).click()
+  const form = page.getByRole("form", { name: "New timer" })
+  await form.getByLabel("Name (optional)").fill("Sauce: stir now and then")
+  await expect(form.getByRole("button", { name: "Add timer" })).toBeDisabled()
+  await form.getByLabel("Hours").fill("0")
+  await form.getByLabel("Minutes").fill("1")
+  await form.getByLabel("Seconds").fill("30")
+  await form.getByRole("button", { name: "Add timer" }).click()
+  await expect(form).toHaveCount(0)
+  await expect(steps.nth(1).getByRole("button")).toHaveText(["▷1 min 30 s"])
+  await page.keyboard.type("and serve")
+  await expect(steps.nth(1)).toContainText("and serve")
+  await expect(rows).toHaveCount(0)
+
+  // It's part of the recipe, so it's still there the next time.
+  await waitForSynced(page)
+  await page.reload()
+  await start("20 min").click()
+  await start("Sauce: stir now and then · 1 min 30 s").click()
+  await expect(rows).toHaveCount(2)
+  await expect(names.nth(0)).toHaveValue("Step 1")
+
+  // The button shows that its timer is going, and pauses it instead of starting another.
+  const sauce = steps.nth(1).getByRole("button")
+  await expect(sauce).toHaveAttribute("data-state", "running")
+  await sauce.click()
+  await expect(sauce).toHaveAttribute("data-state", "paused")
+  const waiting = await rows.nth(1).getByRole("timer").textContent()
+  await page.clock.fastForward(5_000)
+  await expect(rows.nth(1).getByRole("timer")).toHaveText(waiting!)
+  await expect(sauce).toHaveText("1 min 30 s")
+  await expect(rows).toHaveCount(2)
+  await page.reload()
+  await expect(sauce).toHaveAttribute("data-state", "paused")
+  await sauce.click()
+  await expect(sauce).toHaveAttribute("data-state", "running")
+  await expect(rows).toHaveCount(2)
+  await expect(names.nth(1)).toHaveValue("Sauce: stir now and then")
+  await expect(rows.nth(0)).toContainText("of 20 min")
+  await expect(rows.nth(1)).toContainText("of 1 min 30 s")
+  await names.nth(0).fill("Potatoes")
+
+  // They go on across screens and reloads, and a paused one waits.
+  await rows.nth(0).getByRole("button", { name: "Pause timer" }).click()
+  const paused = await rows.nth(0).getByRole("timer").textContent()
+  await page.clock.fastForward(91_000)
+  await expect(rows.nth(1).getByRole("timer")).toHaveText("Done")
+  await expect(rows.nth(1)).toContainText(/Done0:0\d ago · 1 min 30 s/)
+  await page.clock.fastForward(60_000)
+  await expect(rows.nth(1)).toContainText(/Done1:0\d ago · 1 min 30 s/)
+  await expect(sauce).toHaveAttribute("data-state", "done")
+  await expect(sauce).toHaveText("1 min 30 s")
+  await expect(rows.nth(0).getByRole("timer")).toHaveText(paused!)
+  await page.goto("/")
+  await expect(names.nth(0)).toHaveValue("Potatoes")
+  await rows.nth(1).getByRole("button", { name: "Stop timer" }).click()
+  await expect(rows).toHaveCount(1)
+  await rows.nth(0).getByRole("link", { name: title }).click()
+  await expect(page.getByLabel("Page title")).toHaveValue(title)
+})
+
+test("Home shows a recipe in progress until it's done or started over", async ({ page }) => {
+  const title = unique("Stew")
+  await newPage(page, title)
+  await page.getByRole("button", { name: "Recipe", exact: true }).click()
+  const lines = page.getByTestId("editor").locator("li p")
+  await lines.nth(0).click()
+  await page.keyboard.type("Carrots")
+  await page.keyboard.press("Enter")
+  await page.keyboard.type("Beef")
+  await lines.nth(2).click()
+  await page.keyboard.type("Chop")
+  await page.keyboard.press("Enter")
+  await page.keyboard.type("Boil")
+
+  const boxes = page.getByTestId("editor").locator('input[type="checkbox"]')
+  const card = page.getByTestId("cooking").getByRole("link", { name: new RegExp(title) })
+  const goHome = async () => {
+    await stopTyping(page)
+    await page.getByRole("link", { name: "Home", exact: true }).last().click()
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible()
+  }
+  await goHome()
+  await expect(card).toHaveCount(0)
+  await page.goBack()
+  await boxes.nth(0).check()
+  await boxes.nth(2).check()
+  await goHome()
+  await expect(card).toContainText("1 of 2 steps · 1 of 2 ingredients")
+  await card.click()
+  await boxes.nth(3).check()
+  await goHome()
+  await expect(page.getByTestId("recent")).toContainText(title)
+  await expect(card).toHaveCount(0)
+
+  await page.goBack()
+  await boxes.nth(3).uncheck()
+  await goHome()
+  await card.click()
+  await page.getByRole("button", { name: "Start over" }).click()
+  await goHome()
+  await expect(page.getByTestId("recent")).toContainText(title)
+  await expect(card).toHaveCount(0)
+})
+
+test("recipe timers: change the name and length of one at the cursor", async ({ page }) => {
+  await newPage(page, unique("Rice"))
+  await changePageType(page, "Recipe")
+  const step = page.getByTestId("editor").locator('ul[data-kind="steps"] p')
+  const button = step.getByRole("button")
+  const row = page.getByRole("region", { name: "Timers" }).getByRole("listitem")
+  const add = page.getByRole("button", { name: "Add timer", exact: true })
+  const edit = page.getByRole("button", { name: "Edit timer", exact: true })
+  await step.click()
+  await page.keyboard.type("Boil ")
+  await add.click()
+  await page.getByLabel("Minutes").fill("10")
+  await page.getByRole("form").getByRole("button", { name: "Add timer" }).click()
+  await page.keyboard.type("with a lid")
+  await expect(add).toBeVisible()
+  await button.click()
+
+  // Going back to it with the arrow keys makes the toolbar button edit it.
+  for (let i = 0; i <= "with a lid".length; i++) await page.keyboard.press("ArrowLeft")
+  await edit.click()
+  const form = page.getByRole("form", { name: "Edit timer" })
+  await expect(form.getByLabel("Minutes")).toHaveValue("10")
+  await form.getByLabel("Name (optional)").fill("Rice")
+  await form.getByLabel("Hours").fill("1")
+  await form.getByRole("button", { name: "Save timer" }).click()
+  await expect(button).toHaveText("1 h 10 min")
+  await expect(step).toContainText("with a lid")
+
+  // The timer was already running, and follows along.
+  await expect(row).toHaveCount(1)
+  await expect(row.getByLabel("Timer name")).toHaveValue("Rice")
+  await expect(row.getByRole("timer")).toHaveText(/^1:09:\d\d$/)
+  await expect(button).toHaveAttribute("data-state", "running")
+
+  await placeCursor(page.getByTestId("editor"), "Ingredients", "end")
+  await expect(add).toBeVisible()
 })
 
 test("the page menu closes on a click outside it and on Escape", async ({ page }) => {

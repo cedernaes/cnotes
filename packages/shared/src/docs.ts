@@ -1,5 +1,7 @@
 // Shape of the Yjs documents shared by the web app and the server.
 import * as Y from "yjs"
+import type { RecipeProgress } from "./content"
+import { toPageType, type PageType } from "./pageTypes"
 
 /** The single workspace document: page tree, titles, icons and pins. */
 export const WORKSPACE_DOC = "workspace"
@@ -32,6 +34,7 @@ export function parseDocName(name: string): DocRef | null {
 
 export interface PageMeta {
   id: string
+  type: PageType
   title: string
   /** Name of the icon shown with the title (see the web app's pageIcons.ts); empty when not set. */
   icon: string
@@ -47,8 +50,10 @@ export interface PageMeta {
   createdBy: string
   updatedAt: number
   updatedBy: string
-  /** Number of unchecked checklist items, maintained by the clients. */
+  /** Number of unchecked checklist items, maintained by the clients. Always 0 for recipes. */
   openTasks: number
+  /** How far along a recipe is, and when that last changed. Null for other pages. */
+  progress: (RecipeProgress & { at: number }) | null
 }
 
 export type PageEntry = Y.Map<unknown>
@@ -69,10 +74,24 @@ function num(v: unknown): number {
   return typeof v === "number" && Number.isFinite(v) ? v : 0
 }
 
+function readProgress(value: unknown): PageMeta["progress"] {
+  if (typeof value !== "object" || value === null) return null
+  const p = value as Record<string, unknown>
+  return {
+    steps: num(p.steps),
+    stepsDone: num(p.stepsDone),
+    ingredients: num(p.ingredients),
+    ingredientsDone: num(p.ingredientsDone),
+    at: num(p.at),
+  }
+}
+
 export function readPage(id: string, entry: PageEntry): PageMeta {
+  const type = toPageType(entry.get("type"))
   const parentId = entry.get("parentId")
   return {
     id,
+    type,
     title: str(entry.get("title")),
     icon: str(entry.get("icon")),
     emoji: str(entry.get("emoji")),
@@ -84,7 +103,10 @@ export function readPage(id: string, entry: PageEntry): PageMeta {
     createdBy: str(entry.get("createdBy")),
     updatedAt: num(entry.get("updatedAt")),
     updatedBy: str(entry.get("updatedBy")),
-    openTasks: num(entry.get("openTasks")),
+    // A recipe is used again and again, so what isn't ticked in it is nothing left to do. The
+    // stored number is kept, for when the page gets another type.
+    openTasks: type === "recipe" ? 0 : num(entry.get("openTasks")),
+    progress: type === "recipe" ? readProgress(entry.get("progress")) : null,
   }
 }
 
