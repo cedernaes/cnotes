@@ -308,7 +308,9 @@ function PageView({
           online. Tip: pin pages you need offline.
         </p>
       )}
-      {handle && <Editor handle={handle} pageId={page.id} user={user} autoFocus={false} />}
+      {handle && (
+        <Editor handle={handle} pageId={page.id} type={page.type} user={user} autoFocus={false} />
+      )}
     </article>
   )
 }

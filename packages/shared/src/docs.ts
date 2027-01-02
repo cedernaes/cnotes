@@ -49,7 +49,7 @@ export interface PageMeta {
   createdBy: string
   updatedAt: number
   updatedBy: string
-  /** Number of unchecked checklist items, maintained by the clients. */
+  /** Number of unchecked checklist items, maintained by the clients. Always 0 for recipes. */
   openTasks: number
 }
 
@@ -72,10 +72,11 @@ function num(v: unknown): number {
 }
 
 export function readPage(id: string, entry: PageEntry): PageMeta {
+  const type = toPageType(entry.get("type"))
   const parentId = entry.get("parentId")
   return {
     id,
-    type: toPageType(entry.get("type")),
+    type,
     title: str(entry.get("title")),
     icon: str(entry.get("icon")),
     emoji: str(entry.get("emoji")),
@@ -87,7 +88,9 @@ export function readPage(id: string, entry: PageEntry): PageMeta {
     createdBy: str(entry.get("createdBy")),
     updatedAt: num(entry.get("updatedAt")),
     updatedBy: str(entry.get("updatedBy")),
-    openTasks: num(entry.get("openTasks")),
+    // A recipe is used again and again, so what isn't ticked in it is nothing left to do. The
+    // stored number is kept, for when the page gets another type.
+    openTasks: type === "recipe" ? 0 : num(entry.get("openTasks")),
   }
 }
 

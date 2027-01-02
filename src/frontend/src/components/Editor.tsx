@@ -1,4 +1,10 @@
-import { CONTENT_FIELD, countTasks, FILE_URL_PREFIX, type Attachment } from "@cnotes/shared"
+import {
+  CONTENT_FIELD,
+  countTasks,
+  FILE_URL_PREFIX,
+  type Attachment,
+  type PageType,
+} from "@cnotes/shared"
 import type { Editor as TiptapEditor } from "@tiptap/core"
 import { EditorContent, useEditor, useEditorState } from "@tiptap/react"
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
@@ -14,6 +20,7 @@ import { ErrorText } from "./ui"
 interface Props {
   handle: DocHandle
   pageId: string
+  type: PageType
   user: { id: string; displayName: string }
   autoFocus?: boolean
 }
@@ -44,6 +51,17 @@ export function clearCheckedItems(editor: TiptapEditor): number {
   return ranges.length
 }
 
+/** Unticks every checklist item, and removes nothing. */
+export function uncheckAll(editor: TiptapEditor) {
+  const { tr } = editor.state
+  tr.doc.descendants((node, pos) => {
+    if (node.type.name === "taskItem" && node.attrs.checked) {
+      tr.setNodeAttribute(pos, "checked", false)
+    }
+  })
+  if (tr.docChanged) editor.view.dispatch(tr)
+}
+
 async function upload(pageId: string, file: File): Promise<Attachment> {
   const body = new FormData()
   body.append("file", file)
@@ -56,7 +74,7 @@ async function upload(pageId: string, file: File): Promise<Attachment> {
   return json
 }
 
-export function Editor({ handle, pageId, user, autoFocus }: Props) {
+export function Editor({ handle, pageId, type, user, autoFocus }: Props) {
   const [error, setError] = useState("")
   const [uploading, setUploading] = useState(0)
   const photoInput = useRef<HTMLInputElement>(null)
@@ -241,7 +259,7 @@ export function Editor({ handle, pageId, user, autoFocus }: Props) {
           <Tool label="Attach file" onClick={() => fileInput.current?.click()}>
             <path d="M20 11l-8.5 8.5a5 5 0 0 1-7-7L13 4a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L14 7" />
           </Tool>
-          {doneCount > 0 && (
+          {doneCount > 0 && type !== "recipe" && (
             <button
               type="button"
               onClick={() => editor && clearCheckedItems(editor)}
@@ -250,6 +268,17 @@ export function Editor({ handle, pageId, user, autoFocus }: Props) {
               className="ml-auto shrink-0 rounded-lg px-2 text-sm text-muted hover:bg-surface"
             >
               Clear ✓ {doneCount}
+            </button>
+          )}
+          {doneCount > 0 && type === "recipe" && (
+            <button
+              type="button"
+              onClick={() => editor && uncheckAll(editor)}
+              title="Untick everything"
+              // Stays in view when the row is too wide for the screen.
+              className="sticky -right-3 ml-auto shrink-0 rounded-lg bg-canvas pr-5 pl-2 text-sm text-accent hover:bg-surface"
+            >
+              Start over
             </button>
           )}
         </div>

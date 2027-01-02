@@ -335,6 +335,33 @@ test("page type: pick it on a new page, change it in the menu", async ({ page })
   await expect(types.getByRole("button", { name: "To-do" })).toHaveAttribute("aria-pressed", "true")
 })
 
+test("recipes: nothing to clear or left to do; Start over unticks everything", async ({ page }) => {
+  const title = unique("Pancakes")
+  await newPage(page, title)
+  const editor = page.getByTestId("editor")
+  await editor.click()
+  await page.keyboard.type("[ ] 3 eggs")
+  await page.keyboard.press("Enter")
+  await page.keyboard.type("6 dl milk")
+  const boxes = editor.locator('input[type="checkbox"]')
+  await boxes.first().check()
+  const clear = page.getByRole("button", { name: "Clear checked (1)" })
+  await expect(clear).toBeVisible()
+
+  await page.getByRole("button", { name: "Recipe", exact: true }).click()
+  await expect(clear).toHaveCount(0)
+  const row = (await openOverview(page)).getByRole("listitem").filter({ hasText: title })
+  await expect(row).toBeVisible()
+  await expect(row.getByTitle("1 left to do")).toHaveCount(0)
+
+  await page.goBack()
+  const startOver = page.getByRole("button", { name: "Start over" })
+  await startOver.click()
+  await expect(boxes.first()).not.toBeChecked()
+  await expect(editor.locator("li p")).toHaveText(["3 eggs", "6 dl milk"])
+  await expect(startOver).toHaveCount(0)
+})
+
 test("the page menu closes on a click outside it and on Escape", async ({ page }) => {
   await newPage(page, unique("Menu"))
   const button = page.getByLabel("Page actions")

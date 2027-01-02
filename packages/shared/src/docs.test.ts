@@ -102,6 +102,10 @@ describe("workspace doc", () => {
     expect(listPages(doc)).toMatchObject([
       { id: "page12345", type: "text", title: "Shopping", openTasks: 3 },
     ])
+    entry.set("type", "recipe")
+    expect(listPages(doc)).toMatchObject([{ type: "recipe", openTasks: 0 }])
+    entry.set("type", "from a newer version")
+    expect(listPages(doc)).toMatchObject([{ type: "text", openTasks: 3 }])
     expect(listPinned(doc)).toEqual(["other1234", "page12345"])
   })
 })
