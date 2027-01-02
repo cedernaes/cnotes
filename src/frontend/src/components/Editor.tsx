@@ -163,7 +163,10 @@ export function Editor({ handle, pageId, type, user, autoFocus }: Props) {
     const fragment = handle.doc.getXmlFragment(CONTENT_FIELD)
     let timer: ReturnType<typeof setTimeout> | null = null
     let lastTouch = 0
+    let alive = true
     const recount = () => {
+      // A page that isn't on this device yet only looks empty.
+      if (!fragment.length && !handle.provider.isSynced) return
       const { open, done } = countTasks(fragment)
       setDoneCount(done)
       setOpenCount(open)
@@ -179,9 +182,10 @@ export function Editor({ handle, pageId, type, user, autoFocus }: Props) {
         touchPage(pageId, user.id)
       }
     }
-    recount()
+    void handle.localReady.then(() => alive && recount())
     handle.doc.on("update", onUpdate)
     return () => {
+      alive = false
       // Don't lose a pending count when leaving the page right after typing.
       if (timer) {
         clearTimeout(timer)

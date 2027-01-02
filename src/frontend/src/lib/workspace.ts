@@ -14,17 +14,20 @@ import {
   type TreeNode,
 } from "@cnotes/shared"
 import { generateKeyBetween } from "fractional-indexing"
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react"
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react"
 import * as Y from "yjs"
 import { orderBefore } from "./pageOrder"
 import { sync, type DocHandle } from "./sync"
 
 let workspace: DocHandle | null = null
+/** Goes up with every change to the workspace document. */
+let version = 0
 
 /** The workspace document (page tree, titles, pins). Kept open while the app runs. */
 export function getWorkspace(): DocHandle {
   if (!workspace) {
     workspace = sync.retain(WORKSPACE_DOC)
+    workspace.doc.on("update", () => version++)
     // Pages deleted permanently go away from this device too.
     pagesMap(workspace.doc).observe((event) => {
       event.changes.keys.forEach(({ action }, id) => {
@@ -42,14 +45,18 @@ export function resetWorkspace() {
 /** Re-renders when the workspace document changes; returns a derived value. */
 function useWorkspaceValue<T>(read: (doc: Y.Doc) => T): T {
   const { doc } = getWorkspace()
-  const [version, setVersion] = useState(0)
-  useEffect(() => {
-    const bump = () => setVersion((v) => v + 1)
-    doc.on("update", bump)
-    return () => doc.off("update", bump)
-  }, [doc])
+  const subscribe = useCallback(
+    (onChange: () => void) => {
+      doc.on("update", onChange)
+      return () => doc.off("update", onChange)
+    },
+    [doc],
+  )
+  // Also notices a change made between rendering and subscribing, such as the last count from the
+  // page you are leaving.
+  const current = useSyncExternalStore(subscribe, () => version)
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  return useMemo(() => read(doc), [doc, version])
+  return useMemo(() => read(doc), [doc, current])
 }
 
 export function usePages(): PageMeta[] {
