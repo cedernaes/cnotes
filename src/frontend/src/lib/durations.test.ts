@@ -1,5 +1,6 @@
+import { durationLabel } from "@cnotes/shared"
 import { expect, it } from "vitest"
-import { clock, durationLabel, findDurations, parseMinutes } from "./durations"
+import { clock, findDurations, parseMinutes } from "./durations"
 
 const labels = (text: string) => findDurations(text).map((d) => durationLabel(d.ms))
 

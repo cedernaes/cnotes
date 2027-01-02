@@ -57,20 +57,6 @@ export function parseMinutes(text: string): number | null {
   return text.trim() && minutes > 0 && minutes <= 24 * 60 ? Math.round(minutes * MINUTE) : null
 }
 
-/** "1 h 30 min" */
-export function durationLabel(ms: number): string {
-  const seconds = Math.round(ms / SECOND)
-  const parts = [
-    [Math.floor(seconds / 3600), "h"],
-    [Math.floor((seconds % 3600) / 60), "min"],
-    [seconds % 60, "s"],
-  ] as const
-  return parts
-    .filter(([n]) => n > 0)
-    .map(([n, unit]) => `${n} ${unit}`)
-    .join(" ")
-}
-
 /** Time left, as "7:42" or "1:07:42". */
 export function clock(ms: number): string {
   const seconds = Math.max(0, Math.ceil(ms / SECOND))

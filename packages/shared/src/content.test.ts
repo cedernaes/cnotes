@@ -181,3 +181,16 @@ describe("recipe progress", () => {
     expect(cooking(list("ingredients", true))).toBe(false)
   })
 })
+
+it("writes out the timers of a recipe", () => {
+  const f = fragment([
+    "paragraph",
+    {},
+    "Boil ",
+    ["timer", { name: "Potatoes", ms: 1_200_000 }],
+    " then ",
+    ["timer", { name: "", ms: 90_000 }],
+  ])
+  expect(contentToText(f)).toBe("Boil Potatoes · 20 min then 1 min 30 s")
+  expect(contentToMarkdown(f)).toBe("Boil (⏲ Potatoes · 20 min) then (⏲ 1 min 30 s)\n")
+})

@@ -116,7 +116,7 @@ html[data-dragging-page] * {
 .hide-done ul[data-type="taskList"] li[data-checked="true"]:not(:has(li[data-checked="false"])) {
   display: none;
 }
-.cnotes-editor .step-timer {
+.cnotes-editor .recipe-timer {
   @apply ml-1.5 inline-block rounded-lg border border-line bg-surface px-2 text-sm whitespace-nowrap text-accent select-none;
 }
 .cnotes-editor p.is-editor-empty:first-child::before {

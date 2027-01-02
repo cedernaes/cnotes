@@ -10,7 +10,7 @@ import { ChecklistBackspace } from "./checklistBackspace"
 import type { DocHandle } from "../lib/sync"
 import { formatBytes } from "./ui"
 import { RecipeTaskList } from "./recipeLists"
-import { StepTimers } from "./stepTimers"
+import { RecipeTimer } from "./recipeTimers"
 import { TaskItem } from "./taskItem"
 
 export const HEADING_LEVELS = [1, 2, 3, 4] as const
@@ -65,7 +65,7 @@ export function editorExtensions(
     TaskItem.configure({ nested: true }),
     Image.configure({ inline: false, allowBase64: false }),
     FileAttachment,
-    StepTimers.configure({ pageId }),
+    RecipeTimer.configure({ pageId }),
     ChecklistBackspace,
     Placeholder.configure({ placeholder: 'Write something, or type "[ ] " for a checklist…' }),
     Markdown,

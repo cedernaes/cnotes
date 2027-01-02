@@ -437,27 +437,39 @@ test("new to-do and recipe pages start with lists to fill in", async ({ page }) 
   await expect(editor.locator("h2")).toHaveCount(2)
 })
 
-test("recipe timers: from a step and from the toolbar, named, several at once", async ({
-  page,
-}) => {
+test("recipe timers: added while writing, started while cooking", async ({ page }) => {
   await page.clock.install()
   const title = unique("Potatoes")
   await newPage(page, title)
   await page.getByRole("button", { name: "Recipe", exact: true }).click()
   const editor = page.getByTestId("editor")
-  await editor.locator('ul[data-kind="steps"] p').click()
+  const steps = editor.locator('ul[data-kind="steps"] p')
+  const rows = page.getByRole("region", { name: "Timers" }).getByRole("listitem")
+  const names = rows.getByLabel("Timer name")
+  const start = (label: string) => page.getByRole("button", { name: `Start timer: ${label}` })
+  await steps.click()
   await page.keyboard.type("Boil for 20-25 minuter")
-  await page.getByRole("button", { name: "Start timer: Step 1, 20 min" }).click()
+  await expect(start("20 min")).toBeVisible()
+  await page.keyboard.press("Enter")
+  await page.keyboard.type("Stir for 2 min")
 
-  await page.getByRole("button", { name: "Timer", exact: true }).click()
+  // Adding one puts it at the cursor, and starts nothing.
+  await page.getByRole("button", { name: "Add timer", exact: true }).click()
   const form = page.getByRole("form", { name: "New timer" })
   await form.getByLabel("Name (optional)").fill("Sauce")
   await form.getByLabel("Minutes").fill("1,5")
-  await form.getByRole("button", { name: "Start timer" }).click()
+  await form.getByRole("button", { name: "Add timer" }).click()
   await expect(form).toHaveCount(0)
+  await expect(steps.nth(1).getByRole("button")).toHaveText(["▷ Sauce · 1 min 30 s"])
+  await page.keyboard.type("and serve")
+  await expect(steps.nth(1)).toContainText("and serve")
+  await expect(rows).toHaveCount(0)
 
-  const rows = page.getByRole("region", { name: "Timers" }).getByRole("listitem")
-  const names = rows.getByLabel("Timer name")
+  // It's part of the recipe, so it's still there the next time.
+  await waitForSynced(page)
+  await page.reload()
+  await start("20 min").click()
+  await start("Sauce · 1 min 30 s").click()
   await expect(rows).toHaveCount(2)
   await expect(names.nth(0)).toHaveValue("Step 1")
   await expect(names.nth(1)).toHaveValue("Sauce")

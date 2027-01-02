@@ -18,6 +18,7 @@ import { setRecipeProgress, touchPage, updatePage } from "../lib/workspace"
 import { editorExtensions, looksLikeMarkdown } from "./editorExtensions"
 import { activeHeading, HeadingButton, HeadingMenu } from "./HeadingMenu"
 import { activeRecipeList, toggleRecipeList } from "./recipeLists"
+import { insertTimer } from "./recipeTimers"
 import { TimerForm } from "./TimerForm"
 import { TodoBar, useHideDone } from "./TodoBar"
 import { ErrorText } from "./ui"
@@ -250,7 +251,7 @@ export function Editor({ handle, pageId, type, user, autoFocus }: Props) {
           {type === "recipe" && (
             <Tool
               ref={timerButton}
-              label="Timer"
+              label="Add timer"
               active={timerFormOpen}
               onClick={() => setTimerFormOpen((open) => !open)}
             >
@@ -340,7 +341,12 @@ export function Editor({ handle, pageId, type, user, autoFocus }: Props) {
           />
         )}
         {type === "recipe" && timerFormOpen && (
-          <TimerForm pageId={pageId} onClose={closeTimerForm} />
+          <TimerForm
+            onAdd={(name, ms) => {
+              if (editor) insertTimer(editor, name, ms)
+              closeTimerForm()
+            }}
+          />
         )}
         {editor && headingMenuLeft !== null && (
           <HeadingMenu

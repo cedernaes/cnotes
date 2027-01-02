@@ -2,6 +2,7 @@
 // y-prosemirror) without a browser: plain text for search, open task
 // counts, attachment references and Markdown export.
 import * as Y from "yjs"
+import { timerLabel } from "./duration"
 
 type Node = Y.XmlElement | Y.XmlText | Y.XmlHook
 
@@ -24,10 +25,15 @@ function inlineText(el: Y.XmlElement | Y.XmlFragment): string {
     if (c instanceof Y.XmlText) out += textOf(c)
     else if (c instanceof Y.XmlElement) {
       if (c.nodeName === "hardBreak") out += "\n"
+      else if (c.nodeName === "timer") out += timerText(c)
       else out += inlineText(c)
     }
   }
   return out
+}
+
+function timerText(el: Y.XmlElement): string {
+  return timerLabel(String(el.getAttribute("name") ?? ""), Number(el.getAttribute("ms")) || 0)
 }
 
 /** Plain text of the page, one line per block. */
@@ -194,6 +200,7 @@ function inlineMarkdown(el: Y.XmlElement | Y.XmlFragment, opts: MarkdownOptions)
       }
     } else if (c instanceof Y.XmlElement) {
       if (c.nodeName === "hardBreak") out += "  \n"
+      else if (c.nodeName === "timer") out += `(⏲ ${escapeText(timerText(c))})`
       else if (c.nodeName === "image") out += imageMarkdown(c, opts)
       else out += inlineMarkdown(c, opts)
     }
