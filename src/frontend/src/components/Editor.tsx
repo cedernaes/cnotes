@@ -15,6 +15,7 @@ import { useDismiss } from "../lib/useDismiss"
 import { touchPage, updatePage } from "../lib/workspace"
 import { editorExtensions, looksLikeMarkdown } from "./editorExtensions"
 import { activeHeading, HeadingButton, HeadingMenu } from "./HeadingMenu"
+import { activeRecipeList, toggleRecipeList } from "./recipeLists"
 import { ErrorText } from "./ui"
 
 interface Props {
@@ -129,6 +130,7 @@ export function Editor({ handle, pageId, type, user, autoFocus }: Props) {
       orderedList: e?.isActive("orderedList") ?? false,
       heading: e ? activeHeading(e) : null,
       bold: e?.isActive("bold") ?? false,
+      recipeList: e ? activeRecipeList(e) : null,
     }),
   })
 
@@ -215,6 +217,19 @@ export function Editor({ handle, pageId, type, user, autoFocus }: Props) {
             if (!headingButton.current?.contains(e.target as Node)) closeHeadingMenu()
           }}
         >
+          {type === "recipe" &&
+            (["ingredients", "steps"] as const).map((kind) => (
+              <button
+                key={kind}
+                type="button"
+                aria-pressed={state?.recipeList === kind}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => editor && toggleRecipeList(editor, kind)}
+                className={`h-10 shrink-0 rounded-lg px-2 text-sm ${state?.recipeList === kind ? "bg-selected" : "hover:bg-surface"}`}
+              >
+                {kind === "ingredients" ? "Ingredients" : "Steps"}
+              </button>
+            ))}
           <Tool
             label="Checklist"
             active={state?.taskList}

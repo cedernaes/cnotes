@@ -362,6 +362,51 @@ test("recipes: nothing to clear or left to do; Start over unticks everything", a
   await expect(startOver).toHaveCount(0)
 })
 
+test("recipes: several ingredient and step lists", async ({ page }) => {
+  await newPage(page, unique("Meatballs and sauce"))
+  const editor = page.getByTestId("editor")
+  const ingredients = editor.locator(':scope > ul[data-kind="ingredients"]')
+  const steps = editor.locator(':scope > ul[data-kind="steps"]')
+  const ingredientsButton = page.getByRole("button", { name: "Ingredients" })
+  const stepsButton = page.getByRole("button", { name: "Steps" })
+
+  // A list from before the page was a recipe keeps its lines.
+  await editor.click()
+  await page.keyboard.type("- 500 g mince")
+  await page.keyboard.press("Enter")
+  await page.keyboard.type("1 egg")
+  await page.getByRole("button", { name: "Recipe", exact: true }).click()
+  await ingredientsButton.click()
+  await expect(ingredients.locator("li p")).toHaveText(["500 g mince", "1 egg"])
+  await expect(ingredientsButton).toHaveAttribute("aria-pressed", "true")
+
+  // From inside one kind of list, the other button starts a new list below.
+  await stepsButton.click()
+  await page.keyboard.type("Mix")
+  await page.keyboard.press("Enter")
+  await page.keyboard.type("Fry")
+  await expect(steps.locator("li p")).toHaveText(["Mix", "Fry"])
+  await expect(ingredients.locator("li")).toHaveCount(2)
+
+  // A second pair, for the sauce.
+  await ingredientsButton.click()
+  await page.keyboard.type("2 dl cream")
+  await stepsButton.click()
+  await page.keyboard.type("Boil")
+  await expect(ingredients).toHaveCount(2)
+  await expect(steps).toHaveCount(2)
+
+  await waitForSynced(page)
+  await page.reload()
+  await expect(steps.nth(1).locator("li p")).toHaveText(["Boil"])
+  await expect(ingredients.nth(0).locator("li p")).toHaveText(["500 g mince", "1 egg"])
+  // Pressed again, a list becomes a plain checklist.
+  await placeCursor(editor, "Boil", "end")
+  await stepsButton.click()
+  await expect(steps).toHaveCount(1)
+  await expect(editor).toContainText("Boil")
+})
+
 test("the page menu closes on a click outside it and on Escape", async ({ page }) => {
   await newPage(page, unique("Menu"))
   const button = page.getByLabel("Page actions")

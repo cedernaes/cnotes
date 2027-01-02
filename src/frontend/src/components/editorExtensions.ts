@@ -3,13 +3,13 @@ import { mergeAttributes, Node } from "@tiptap/core"
 import Collaboration from "@tiptap/extension-collaboration"
 import CollaborationCaret from "@tiptap/extension-collaboration-caret"
 import Image from "@tiptap/extension-image"
-import { TaskList } from "@tiptap/extension-list"
 import { Placeholder } from "@tiptap/extensions"
 import { Markdown } from "@tiptap/markdown"
 import StarterKit from "@tiptap/starter-kit"
 import { ChecklistBackspace } from "./checklistBackspace"
 import type { DocHandle } from "../lib/sync"
 import { formatBytes } from "./ui"
+import { RecipeTaskList } from "./recipeLists"
 import { TaskItem } from "./taskItem"
 
 export const HEADING_LEVELS = [1, 2, 3, 4] as const
@@ -56,7 +56,7 @@ export function editorExtensions(handle: DocHandle, user: { name: string; color:
       link: { openOnClick: true, autolink: true, defaultProtocol: "https" },
       heading: { levels: [...HEADING_LEVELS] },
     }),
-    TaskList,
+    RecipeTaskList,
     TaskItem.configure({ nested: true }),
     Image.configure({ inline: false, allowBase64: false }),
     FileAttachment,

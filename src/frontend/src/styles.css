@@ -101,6 +101,17 @@ html[data-dragging-page] * {
 .cnotes-editor ul[data-type="taskList"] ul[data-type="taskList"] {
   @apply mt-1;
 }
+/* A recipe's steps are numbered, from 1 in every list. */
+.cnotes-editor ul[data-kind="steps"] {
+  counter-reset: step;
+}
+.cnotes-editor ul[data-kind="steps"] > li {
+  counter-increment: step;
+}
+.cnotes-editor ul[data-kind="steps"] > li > label::after {
+  content: counter(step);
+  @apply ml-2 min-w-4 text-right text-accent tabular-nums;
+}
 .cnotes-editor p.is-editor-empty:first-child::before {
   content: attr(data-placeholder);
   @apply pointer-events-none float-left h-0 text-muted;

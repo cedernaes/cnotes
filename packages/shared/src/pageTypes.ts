@@ -6,3 +6,6 @@ export type PageType = (typeof PAGE_TYPES)[number]
 export function toPageType(value: unknown): PageType {
   return PAGE_TYPES.find((t) => t === value) ?? "text"
 }
+
+/** What a checklist in a recipe holds. Stored as the `kind` of the list; other checklists have none. */
+export type RecipeListKind = "ingredients" | "steps"
