@@ -6,13 +6,13 @@ import { PAGE_TYPES, type PageType, type RecipeListKind } from "./pageTypes"
 
 function element(
   name: string,
-  attrs: Record<string, unknown>,
+  attrs: Record<string, string | number | boolean>,
   ...content: (Y.XmlElement | Y.XmlText)[]
 ) {
-  const el = new Y.XmlElement<Record<string, unknown>>(name)
-  for (const [key, value] of Object.entries(attrs)) el.setAttribute(key, value as object)
+  const el = new Y.XmlElement<Record<string, string | number | boolean>>(name)
+  for (const [key, value] of Object.entries(attrs)) el.setAttribute(key, value)
   el.insert(0, content)
-  return el as Y.XmlElement
+  return el as unknown as Y.XmlElement
 }
 
 const checklist = (attrs: { kind?: RecipeListKind } = {}) =>

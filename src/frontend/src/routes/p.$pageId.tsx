@@ -205,12 +205,10 @@ function PageView({
   }
 
   const hasUnsavedContent = () => {
-    const content = handle?.doc.getXmlFragment(CONTENT_FIELD)
+    if (!draft || !handle) return false
+    const content = handle.doc.getXmlFragment(CONTENT_FIELD)
     return (
-      draft &&
-      !!content &&
-      !isStartContent(handle.doc) &&
-      (!!contentToText(content) || attachmentIds(content).length > 0)
+      !isStartContent(handle.doc) && (!!contentToText(content) || attachmentIds(content).length > 0)
     )
   }
   const leaving = useBlocker({
