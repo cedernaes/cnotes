@@ -51,10 +51,13 @@ export function findDurations(text: string): Duration[] {
   return found.map(({ ms, end }) => ({ ms, end }))
 }
 
-/** What someone typed as a number of minutes, such as "10" or "1,5". Null when it isn't one. */
-export function parseMinutes(text: string): number | null {
-  const minutes = Number(text.trim().replace(",", "."))
-  return text.trim() && minutes > 0 && minutes <= 24 * 60 ? Math.round(minutes * MINUTE) : null
+/**
+ * The length of a timer from what's typed as hours, minutes and seconds. Empty fields count as 0,
+ * and 90 minutes is fine. Null when it's no time at all, or more than a day.
+ */
+export function toDuration(hours: string, minutes: string, seconds: string): number | null {
+  const ms = Number(hours) * HOUR + Number(minutes) * MINUTE + Number(seconds) * SECOND
+  return ms > 0 && ms <= 24 * HOUR ? ms : null
 }
 
 /** Time left, as "7:42" or "1:07:42". */

@@ -1,6 +1,6 @@
 import { durationLabel } from "@cnotes/shared"
 import { expect, it } from "vitest"
-import { clock, findDurations, parseMinutes } from "./durations"
+import { clock, findDurations, toDuration } from "./durations"
 
 const labels = (text: string) => findDurations(text).map((d) => durationLabel(d.ms))
 
@@ -24,11 +24,12 @@ it("says where a time ends, for the button after it", () => {
   expect(text.slice(0, findDurations(text)[0]!.end)).toBe("Koka 5 min")
 })
 
-it("reads typed minutes and writes time left", () => {
-  expect(parseMinutes("1,5")).toBe(90_000)
-  expect(parseMinutes("")).toBeNull()
-  expect(parseMinutes("-1")).toBeNull()
-  expect(parseMinutes("ten")).toBeNull()
+it("reads typed times and writes time left", () => {
+  expect(toDuration("1", "30", "15")).toBe(5_415_000)
+  expect(toDuration("", "90", "")).toBe(5_400_000)
+  expect(toDuration("", "", "45")).toBe(45_000)
+  expect(toDuration("", "0", "")).toBeNull()
+  expect(toDuration("25", "", "")).toBeNull()
   expect(clock(461_200)).toBe("7:42")
   expect(clock(3_600_000 + 5_000)).toBe("1:00:05")
   expect(clock(-5)).toBe("0:00")
