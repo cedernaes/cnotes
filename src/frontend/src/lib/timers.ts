@@ -90,6 +90,20 @@ export function renameTimer(id: string, name: string) {
   change(id, () => ({ name }))
 }
 
+/** Follows a change of the timer in the recipe. The time that has passed still counts. */
+export function changeTimer(source: string, { name, ms }: { name: string; ms: number }) {
+  const timer = getTimer(source)
+  if (!timer) return
+  const now = Date.now()
+  const left = Math.max(0, timeLeft(timer, now) + ms - timer.total)
+  change(timer.id, (t) => ({
+    name: name || t.name,
+    total: ms,
+    left,
+    endsAt: t.endsAt === null ? null : now + left,
+  }))
+}
+
 export function pauseTimer(id: string) {
   change(id, (t) => ({ endsAt: null, left: timeLeft(t, Date.now()) }))
 }

@@ -18,7 +18,7 @@ import { setRecipeProgress, touchPage, updatePage } from "../lib/workspace"
 import { editorExtensions, looksLikeMarkdown } from "./editorExtensions"
 import { activeHeading, HeadingButton, HeadingMenu } from "./HeadingMenu"
 import { activeRecipeList, toggleRecipeList } from "./recipeLists"
-import { insertTimer } from "./recipeTimers"
+import { activeTimer, editTimer, insertTimer, type TimerAttrs } from "./recipeTimers"
 import { TimerForm } from "./TimerForm"
 import { ErrorText } from "./ui"
 
@@ -138,6 +138,7 @@ export function Editor({ handle, pageId, type, user, autoFocus }: Props) {
       heading: e ? activeHeading(e) : null,
       bold: e?.isActive("bold") ?? false,
       recipeList: e ? activeRecipeList(e) : null,
+      timer: e ? activeTimer(e) : null,
     }),
   })
 
@@ -148,10 +149,11 @@ export function Editor({ handle, pageId, type, user, autoFocus }: Props) {
   const closeHeadingMenu = useCallback(() => setHeadingMenuLeft(null), [setHeadingMenuLeft])
   useDismiss(headingMenuLeft !== null, closeHeadingMenu, toolbar, headingButton)
 
-  const [timerFormOpen, setTimerFormOpen] = useState(false)
+  // What the timer form is for: a new timer, or the one at the cursor when it opened.
+  const [timerForm, setTimerForm] = useState<{ timer: TimerAttrs | null } | null>(null)
   const timerButton = useRef<HTMLButtonElement>(null)
-  const closeTimerForm = useCallback(() => setTimerFormOpen(false), [setTimerFormOpen])
-  useDismiss(timerFormOpen, closeTimerForm, toolbar, timerButton)
+  const closeTimerForm = useCallback(() => setTimerForm(null), [setTimerForm])
+  useDismiss(timerForm !== null, closeTimerForm, toolbar, timerButton)
   const [screenOn, setScreenOn] = useKeepScreenOn()
 
   // Keep the open-task count (shown in page lists) and "last edited" in the workspace.
@@ -251,9 +253,12 @@ export function Editor({ handle, pageId, type, user, autoFocus }: Props) {
           {type === "recipe" && (
             <Tool
               ref={timerButton}
-              label="Add timer"
-              active={timerFormOpen}
-              onClick={() => setTimerFormOpen((open) => !open)}
+              label={state?.timer ? "Edit timer" : "Add timer"}
+              active={timerForm !== null}
+              editing={!!state?.timer}
+              onClick={() =>
+                setTimerForm((open) => (open ? null : { timer: state?.timer ?? null }))
+              }
             >
               <path d="M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 9v4l2.5 2M9.5 2h5" />
             </Tool>
@@ -330,10 +335,12 @@ export function Editor({ handle, pageId, type, user, autoFocus }: Props) {
             </button>
           )}
         </div>
-        {type === "recipe" && timerFormOpen && (
+        {type === "recipe" && timerForm && (
           <TimerForm
-            onAdd={(name, ms) => {
-              if (editor) insertTimer(editor, name, ms)
+            timer={timerForm.timer}
+            onSave={(name, ms) => {
+              if (editor && timerForm.timer) editTimer(editor, timerForm.timer, name, ms)
+              else if (editor) insertTimer(editor, name, ms)
               closeTimerForm()
             }}
           />
@@ -381,12 +388,15 @@ function Tool({
   ref,
   label,
   active,
+  editing,
   onClick,
   children,
 }: {
   ref?: Ref<HTMLButtonElement>
   label: string
   active?: boolean
+  /** The button changes what is at the cursor, instead of adding something. */
+  editing?: boolean
   onClick: () => void
   children: ReactNode
 }) {
@@ -399,7 +409,7 @@ function Tool({
       aria-pressed={active}
       onMouseDown={(e) => e.preventDefault()}
       onClick={onClick}
-      className={`flex h-10 w-9 shrink-0 items-center justify-center rounded-lg ${active ? "bg-selected" : "hover:bg-surface"}`}
+      className={`flex h-10 w-9 shrink-0 items-center justify-center rounded-lg ${editing ? "bg-edit text-canvas" : active ? "bg-selected" : "hover:bg-surface"}`}
     >
       <svg
         viewBox="0 0 24 24"

@@ -559,6 +559,44 @@ test("Home shows a recipe in progress until it's done or started over", async ({
   await expect(card).toHaveCount(0)
 })
 
+test("recipe timers: change the name and length of one at the cursor", async ({ page }) => {
+  await newPage(page, unique("Rice"))
+  await changePageType(page, "Recipe")
+  const step = page.getByTestId("editor").locator('ul[data-kind="steps"] p')
+  const button = step.getByRole("button")
+  const row = page.getByRole("region", { name: "Timers" }).getByRole("listitem")
+  const add = page.getByRole("button", { name: "Add timer", exact: true })
+  const edit = page.getByRole("button", { name: "Edit timer", exact: true })
+  await step.click()
+  await page.keyboard.type("Boil ")
+  await add.click()
+  await page.getByLabel("Minutes").fill("10")
+  await page.getByRole("form").getByRole("button", { name: "Add timer" }).click()
+  await page.keyboard.type("with a lid")
+  await expect(add).toBeVisible()
+  await button.click()
+
+  // Going back to it with the arrow keys makes the toolbar button edit it.
+  for (let i = 0; i <= "with a lid".length; i++) await page.keyboard.press("ArrowLeft")
+  await edit.click()
+  const form = page.getByRole("form", { name: "Edit timer" })
+  await expect(form.getByLabel("Minutes")).toHaveValue("10")
+  await form.getByLabel("Name (optional)").fill("Rice")
+  await form.getByLabel("Hours").fill("1")
+  await form.getByRole("button", { name: "Save timer" }).click()
+  await expect(button).toHaveText("1 h 10 min")
+  await expect(step).toContainText("with a lid")
+
+  // The timer was already running, and follows along.
+  await expect(row).toHaveCount(1)
+  await expect(row.getByLabel("Timer name")).toHaveValue("Rice")
+  await expect(row.getByRole("timer")).toHaveText(/^1:09:\d\d$/)
+  await expect(button).toHaveAttribute("data-state", "running")
+
+  await placeCursor(page.getByTestId("editor"), "Ingredients", "end")
+  await expect(add).toBeVisible()
+})
+
 test("the page menu closes on a click outside it and on Escape", async ({ page }) => {
   await newPage(page, unique("Menu"))
   const button = page.getByLabel("Page actions")

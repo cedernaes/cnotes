@@ -1,20 +1,27 @@
 import { useState } from "react"
-import { toDuration } from "../lib/durations"
+import { splitDuration, toDuration } from "../lib/durations"
 import { Button } from "./ui"
 
-/** Asks for the length of a new timer, and a name if you like. */
-export function TimerForm({ onAdd }: { onAdd: (name: string, ms: number) => void }) {
-  const [name, setName] = useState("")
-  const [hours, setHours] = useState("")
-  const [minutes, setMinutes] = useState("")
-  const [seconds, setSeconds] = useState("")
+/** Asks for the length of a timer, and a name if you like. Starts from `timer` when changing one. */
+export function TimerForm({
+  timer,
+  onSave,
+}: {
+  timer: { name: string; ms: number } | null
+  onSave: (name: string, ms: number) => void
+}) {
+  const [name, setName] = useState(timer?.name ?? "")
+  const [start] = useState(() => splitDuration(timer?.ms ?? 0))
+  const [hours, setHours] = useState(start[0])
+  const [minutes, setMinutes] = useState(start[1])
+  const [seconds, setSeconds] = useState(start[2])
   const ms = toDuration(hours, minutes, seconds)
   return (
     <form
-      aria-label="New timer"
+      aria-label={timer ? "Edit timer" : "New timer"}
       onSubmit={(e) => {
         e.preventDefault()
-        if (ms !== null) onAdd(name.trim(), ms)
+        if (ms !== null) onSave(name.trim(), ms)
       }}
       className="absolute top-full left-3 z-30 mt-1 w-64 space-y-3 rounded-xl border border-line bg-surface p-3 shadow-lg"
     >
@@ -33,7 +40,7 @@ export function TimerForm({ onAdd }: { onAdd: (name: string, ms: number) => void
         <NumberField label="Seconds" value={seconds} onChange={setSeconds} />
       </div>
       <Button type="submit" disabled={ms === null} className="w-full">
-        Add timer
+        {timer ? "Save timer" : "Add timer"}
       </Button>
     </form>
   )

@@ -68,3 +68,14 @@ export function clock(ms: number): string {
   const m = Math.floor((seconds % 3600) / 60)
   return `${h ? `${h}:${pad(m)}` : m}:${pad(seconds % 60)}`
 }
+
+/** The same the other way around, for changing a timer. Leaves out what's 0. */
+export function splitDuration(ms: number): [hours: string, minutes: string, seconds: string] {
+  const seconds = Math.round(ms / SECOND)
+  const text = (n: number) => (n ? String(n) : "")
+  return [
+    text(Math.floor(seconds / 3600)),
+    text(Math.floor((seconds % 3600) / 60)),
+    text(seconds % 60),
+  ]
+}

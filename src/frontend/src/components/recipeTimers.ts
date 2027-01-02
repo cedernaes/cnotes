@@ -1,11 +1,18 @@
 import { timerLabel } from "@cnotes/shared"
 import { mergeAttributes, Node, type Editor } from "@tiptap/core"
 import type { Node as DocNode, ResolvedPos } from "@tiptap/pm/model"
-import { Plugin, PluginKey, TextSelection } from "@tiptap/pm/state"
+import { NodeSelection, Plugin, PluginKey, TextSelection, type EditorState } from "@tiptap/pm/state"
 import { Decoration, DecorationSet } from "@tiptap/pm/view"
 import { findDurations } from "../lib/durations"
 import { newId } from "../lib/ids"
+import { changeTimer } from "../lib/timers"
 import { createTimerButton } from "./timerButton"
+
+export interface TimerAttrs {
+  id: string
+  name: string
+  ms: number
+}
 
 const key = new PluginKey<DecorationSet>("recipeTimers")
 
@@ -100,9 +107,9 @@ export const RecipeTimer = Node.create<{ pageId: string }>({
   addNodeView() {
     const { pageId } = this.options
     return ({ node, editor, getPos }) => {
-      const { id, name, ms } = node.attrs as { id: string; name: string; ms: number }
+      const { id, name, ms } = node.attrs as TimerAttrs
       const button = createTimerButton({
-        source: `${pageId}:${id || `${name}:${ms}`}`,
+        source: id || `${pageId}:${name}:${ms}`,
         pageId,
         ms,
         label: name,
@@ -123,11 +130,67 @@ export const RecipeTimer = Node.create<{ pageId: string }>({
           init: (_, { doc }) => mentionedTimes(doc, pageId),
           apply: (tr, current) => (tr.docChanged ? mentionedTimes(tr.doc, pageId) : current),
         },
-        props: { decorations: (state) => key.getState(state) },
+        props: {
+          decorations: (state) => {
+            const times = key.getState(state)
+            const active = timerAtCursor(state)
+            if (!active || !times) return times
+            const { pos } = active
+            return times.add(state.doc, [
+              Decoration.node(pos, pos + 1, { class: "recipe-timer-active" }),
+            ])
+          },
+        },
       }),
     ]
   },
 })
+
+/**
+ * The timer the cursor is at: selected, or right beside the cursor. At the end of a line there may
+ * be spaces between them, since that's where the cursor ends up when you tap after the line.
+ */
+function timerAtCursor({ selection }: EditorState): { node: DocNode; pos: number } | null {
+  const isTimer = (node: DocNode | null | undefined) => node?.type.name === "timer"
+  if (selection instanceof NodeSelection) {
+    return isTimer(selection.node) ? { node: selection.node, pos: selection.from } : null
+  }
+  const { $from, empty } = selection
+  if (!empty || !$from.parent.isTextblock) return null
+  const { nodeBefore, nodeAfter } = $from
+  if (isTimer(nodeBefore)) return { node: nodeBefore!, pos: $from.pos - 1 }
+  if (isTimer(nodeAfter)) return { node: nodeAfter!, pos: $from.pos }
+  if (nodeAfter || !nodeBefore?.isText || nodeBefore.text?.trim()) return null
+  const pos = $from.pos - nodeBefore.nodeSize
+  const timer = $from.doc.resolve(pos).nodeBefore
+  return isTimer(timer) ? { node: timer!, pos: pos - 1 } : null
+}
+
+/** The timer that the toolbar button would edit. */
+export function activeTimer(editor: Editor): TimerAttrs | null {
+  const { id, name, ms } = (timerAtCursor(editor.state)?.node.attrs ?? {}) as Partial<TimerAttrs>
+  return ms === undefined ? null : { id: id ?? "", name: name ?? "", ms }
+}
+
+/** Gives a timer in the text another name and length, also if it's already running. */
+export function editTimer(editor: Editor, old: TimerAttrs, name: string, ms: number) {
+  const { tr } = editor.state
+  // Someone else may have moved it in the meantime, so look for it.
+  let pos: number | null = null
+  tr.doc.descendants((node, nodePos) => {
+    const { attrs } = node
+    if (node.type.name !== "timer" || attrs.id !== old.id) return
+    if (old.id || (attrs.name === old.name && attrs.ms === old.ms)) pos = nodePos
+  })
+  if (pos !== null) {
+    const id = old.id || newId()
+    tr.setNodeMarkup(pos, null, { id, name, ms })
+    tr.setSelection(TextSelection.create(tr.doc, pos + 1))
+    editor.view.dispatch(tr)
+    changeTimer(id, { name, ms })
+  }
+  editor.view.focus()
+}
 
 /** Where a new timer goes: at the cursor, or after the last step if the cursor is in a heading. */
 function timerPosition(doc: DocNode, $cursor: ResolvedPos): number {

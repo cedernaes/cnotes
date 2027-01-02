@@ -11,6 +11,8 @@
   --color-muted: #8d9aaf;
   --color-ink: #e4eaf3;
   --color-accent: #8db4f5;
+  /* Only for what you are about to change. */
+  --color-edit: #f2d16b;
   --font-hand: "Nothing You Could Do", cursive;
 }
 
@@ -120,6 +122,10 @@ html[data-dragging-page] * {
 }
 .cnotes-editor .recipe-timer:is([data-state="running"], [data-state="done"]) {
   @apply border-accent bg-accent font-semibold text-canvas;
+}
+/* The one that the toolbar would edit, while you are writing. */
+.ProseMirror-focused .recipe-timer.recipe-timer-active {
+  @apply outline-2 outline-offset-1 outline-edit;
 }
 /* Fills up clockwise as the time passes. */
 .cnotes-editor .recipe-timer-circle {
