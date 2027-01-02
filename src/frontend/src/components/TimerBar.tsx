@@ -106,16 +106,13 @@ function TimerRow({ timer, now }: { timer: Timer; now: number }) {
         )}
       </div>
       <div className="px-1 text-right whitespace-nowrap">
-        <span className="block leading-6 tabular-nums">
-          <span role="timer" className="text-xl font-semibold">
-            {done ? "Done" : clock(left)}
-          </span>
-          {done && timer.endsAt !== null && (
-            <span className="text-sm font-medium"> {clockSince(timer.endsAt, now)} ago</span>
-          )}
+        <span role="timer" className="block text-xl leading-6 font-semibold tabular-nums">
+          {done ? "Done" : clock(left)}
         </span>
-        <span className={`block text-xs ${done ? "" : "text-muted"}`}>
-          {done ? "" : "of "}
+        {/* What counts up comes first: the text is set from the right, so the rest stays put. */}
+        <span className={`block text-xs tabular-nums ${done ? "" : "text-muted"}`}>
+          {!done && "of "}
+          {done && timer.endsAt !== null && `${clockSince(timer.endsAt, now)} ago · `}
           {durationLabel(timer.total)}
         </span>
       </div>
