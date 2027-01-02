@@ -407,6 +407,36 @@ test("recipes: several ingredient and step lists", async ({ page }) => {
   await expect(editor).toContainText("Boil")
 })
 
+test("new to-do and recipe pages start with lists to fill in", async ({ page }) => {
+  await page.goto("/")
+  await page.getByRole("button", { name: "New page" }).click()
+  const editor = page.getByTestId("editor")
+  const boxes = editor.locator('input[type="checkbox"]')
+  const pick = (name: string) => page.getByRole("button", { name, exact: true }).click()
+  await pick("To-do")
+  await expect(boxes).toHaveCount(1)
+  await pick("Text")
+  await expect(boxes).toHaveCount(0)
+  await pick("Recipe")
+  await expect(editor.locator("h2")).toHaveText(["Ingredients", "Steps"])
+
+  // Nothing is written yet, so leaving asks nothing and saves nothing.
+  await page.getByRole("link", { name: "Home", exact: true }).first().click()
+  await expect(page).toHaveURL("/")
+
+  await page.getByRole("button", { name: "New page" }).click()
+  await pick("Recipe")
+  await page.getByLabel("Page title").fill(unique("Waffles"))
+  await page.keyboard.press("Enter")
+  await page.keyboard.type("3 dl flour")
+  await expect(editor.locator('ul[data-kind="ingredients"] p')).toHaveText(["3 dl flour"])
+
+  // What's written stays when the type changes.
+  await pick("To-do")
+  await expect(editor.locator('ul[data-kind="ingredients"] p')).toHaveText(["3 dl flour"])
+  await expect(editor.locator("h2")).toHaveCount(2)
+})
+
 test("the page menu closes on a click outside it and on Escape", async ({ page }) => {
   await newPage(page, unique("Menu"))
   const button = page.getByLabel("Page actions")

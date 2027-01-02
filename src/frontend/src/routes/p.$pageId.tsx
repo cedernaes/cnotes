@@ -6,12 +6,15 @@ import {
   countTasks,
   isPageId,
   isSelfOrDescendant,
+  isStartContent,
   pageDocName,
   pagePath,
+  setStartContent,
   type PageMeta,
   type PageType,
 } from "@cnotes/shared"
 import { createFileRoute, Link, useBlocker, useNavigate } from "@tanstack/react-router"
+import type { Editor as TiptapEditor } from "@tiptap/core"
 import { Pin } from "lucide-react"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Breadcrumb } from "../components/Breadcrumb"
@@ -72,6 +75,18 @@ function PageScreen() {
     ) : null
   }
   return <PageView key={pageId} page={page} pages={pages} isNew={!!isNew} draft={page === draft} />
+}
+
+/** TipTap keeps the editor on its element. */
+type EditorElement = HTMLElement & { editor?: TiptapEditor }
+
+function firstEmptyLine(editor: TiptapEditor): number | null {
+  let found: number | null = null
+  editor.state.doc.descendants((node, pos) => {
+    if (found === null && node.isTextblock && !node.content.size) found = pos + 1
+    return found === null
+  })
+  return found
 }
 
 function PageView({
@@ -181,13 +196,22 @@ function PageView({
   }
 
   function onTypeChange(type: PageType) {
+    // A page whose content may still be on its way from the server isn't known to be empty.
+    if (handle && (justMade || synced) && isStartContent(handle.doc)) {
+      setStartContent(handle.doc, type)
+    }
     if (draft) setDraftType(type)
     else updatePage(page.id, user.id, { type })
   }
 
   const hasUnsavedContent = () => {
     const content = handle?.doc.getXmlFragment(CONTENT_FIELD)
-    return draft && !!content && (!!contentToText(content) || attachmentIds(content).length > 0)
+    return (
+      draft &&
+      !!content &&
+      !isStartContent(handle.doc) &&
+      (!!contentToText(content) || attachmentIds(content).length > 0)
+    )
   }
   const leaving = useBlocker({
     shouldBlockFn: ({ current, next }) => current.pathname !== next.pathname && hasUnsavedContent(),
@@ -225,7 +249,12 @@ function PageView({
           onKeyDown={(e) => {
             if (e.key === "Enter") {
               e.preventDefault()
-              ;(document.querySelector(".cnotes-editor") as HTMLElement | null)?.focus()
+              const editor = (document.querySelector(".cnotes-editor") as EditorElement | null)
+                ?.editor
+              // A new list or recipe is ready to be written from its first empty line.
+              if (handle && isStartContent(handle.doc))
+                editor?.commands.focus(firstEmptyLine(editor))
+              else editor?.commands.focus()
             }
           }}
           className="min-w-0 flex-1 resize-none overflow-hidden bg-transparent pt-1 text-2xl font-semibold outline-none placeholder:text-muted"
