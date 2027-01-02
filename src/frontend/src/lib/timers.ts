@@ -10,12 +10,16 @@ const FORGET_AFTER = 12 * 3600_000
 export interface Timer {
   id: string
   name: string
+  /** The button in the text that started it. */
+  source: string
   /** The recipe it was started from. */
   pageId: string
   /** When it ends, or null while paused. */
   endsAt: number | null
   /** Time left when it was paused. */
   left: number
+  /** Its whole length. */
+  total: number
 }
 
 function isTimer(value: unknown): value is Timer {
@@ -23,9 +27,11 @@ function isTimer(value: unknown): value is Timer {
   return (
     typeof t?.id === "string" &&
     typeof t.name === "string" &&
+    typeof t.source === "string" &&
     typeof t.pageId === "string" &&
     (t.endsAt === null || typeof t.endsAt === "number") &&
-    typeof t.left === "number"
+    typeof t.left === "number" &&
+    typeof t.total === "number"
   )
 }
 
@@ -60,11 +66,24 @@ function set(next: readonly Timer[]) {
 const change = (id: string, patch: (timer: Timer) => Partial<Timer>) =>
   set(get().map((t) => (t.id === id ? { ...t, ...patch(t) } : t)))
 
-/** Call it from a tap: browsers only let a page make a sound after one. */
-export function startTimer(timer: { name: string; pageId: string; ms: number }) {
-  unlockAlarm()
-  const { name, pageId, ms } = timer
-  set([...get(), { id: newId(), name, pageId, endsAt: Date.now() + ms, left: ms }])
+/** The timer that a button started, if it's still there. */
+export function getTimer(source: string): Timer | undefined {
+  return get().find((t) => t.source === source)
+}
+
+/**
+ * What a timer button does: starts its timer, pauses or resumes it, or turns off its alarm. Call it
+ * from a tap: browsers only let a page make a sound after one.
+ */
+export function toggleTimer(button: { source: string; name: string; pageId: string; ms: number }) {
+  const { ms, ...rest } = button
+  const timer = getTimer(button.source)
+  if (!timer) {
+    unlockAlarm()
+    set([...get(), { ...rest, id: newId(), endsAt: Date.now() + ms, left: ms, total: ms }])
+  } else if (!timeLeft(timer, Date.now())) removeTimer(timer.id)
+  else if (timer.endsAt === null) resumeTimer(timer.id)
+  else pauseTimer(timer.id)
 }
 
 export function renameTimer(id: string, name: string) {
@@ -95,7 +114,7 @@ function onStorage(event: StorageEvent) {
   listeners.forEach((l) => l())
 }
 
-function subscribe(listener: () => void) {
+export function subscribeToTimers(listener: () => void) {
   if (!listeners.size) window.addEventListener("storage", onStorage)
   listeners.add(listener)
   return () => {
@@ -105,5 +124,5 @@ function subscribe(listener: () => void) {
 }
 
 export function useTimers(): readonly Timer[] {
-  return useSyncExternalStore(subscribe, get)
+  return useSyncExternalStore(subscribeToTimers, get)
 }

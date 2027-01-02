@@ -1,27 +1,13 @@
-import { durationLabel, timerLabel } from "@cnotes/shared"
+import { timerLabel } from "@cnotes/shared"
 import { mergeAttributes, Node, type Editor } from "@tiptap/core"
 import type { Node as DocNode, ResolvedPos } from "@tiptap/pm/model"
 import { Plugin, PluginKey, TextSelection } from "@tiptap/pm/state"
 import { Decoration, DecorationSet } from "@tiptap/pm/view"
 import { findDurations } from "../lib/durations"
-import { startTimer } from "../lib/timers"
+import { newId } from "../lib/ids"
+import { createTimerButton } from "./timerButton"
 
 const key = new PluginKey<DecorationSet>("recipeTimers")
-
-/** Shows only the time, so that a long name takes no room in the text. */
-function timerButton(label: string, ms: number, onStart: () => void): HTMLElement {
-  const button = document.createElement("button")
-  button.type = "button"
-  button.className = "recipe-timer"
-  button.contentEditable = "false"
-  button.textContent = `▷ ${durationLabel(ms)}`
-  if (label) button.title = label
-  button.setAttribute("aria-label", `Start timer: ${timerLabel(label, ms)}`)
-  // Keeps the on-screen keyboard closed.
-  button.addEventListener("mousedown", (event) => event.preventDefault())
-  button.addEventListener("click", onStart)
-  return button
-}
 
 /** "Step 2" for a position in a recipe's second step. Empty elsewhere. */
 function stepName($pos: ResolvedPos): string {
@@ -37,6 +23,8 @@ function stepName($pos: ResolvedPos): string {
 /** Buttons after the times mentioned in a recipe's steps. They're drawn on top, not saved. */
 function mentionedTimes(doc: DocNode, pageId: string): DecorationSet {
   const found: Decoration[] = []
+  // Tells apart the times in several lists, each with a step 1.
+  let count = 0
   doc.descendants((line, pos) => {
     if (!line.isTextblock) return true
     const name = stepName(doc.resolve(pos))
@@ -49,11 +37,22 @@ function mentionedTimes(doc: DocNode, pageId: string): DecorationSet {
     // Leaves, such as line breaks, take up one position each.
     const text = line.textBetween(0, line.content.size, undefined, "\n")
     for (const { ms, end } of findDurations(text)) {
+      const source = `${pageId}:time-${count++}:${ms}`
+      let button: ReturnType<typeof createTimerButton> | null = null
       found.push(
         Decoration.widget(
           pos + 1 + end,
-          () => timerButton("", ms, () => startTimer({ name, pageId, ms })),
-          { side: 1, key: `${name} ${ms}`, stopEvent: () => true, ignoreSelection: true },
+          () => {
+            button = createTimerButton({ source, pageId, ms, label: "", name: () => name })
+            return button.dom
+          },
+          {
+            side: 1,
+            key: `${source} ${name}`,
+            stopEvent: () => true,
+            ignoreSelection: true,
+            destroy: () => button?.destroy(),
+          },
         ),
       )
     }
@@ -74,6 +73,11 @@ export const RecipeTimer = Node.create<{ pageId: string }>({
   addOptions: () => ({ pageId: "" }),
   addAttributes() {
     return {
+      id: {
+        default: "",
+        parseHTML: (element) => element.getAttribute("data-id") ?? "",
+        renderHTML: ({ id }) => ({ "data-id": id as string }),
+      },
       name: {
         default: "",
         parseHTML: (element) => element.getAttribute("data-name") ?? "",
@@ -96,13 +100,18 @@ export const RecipeTimer = Node.create<{ pageId: string }>({
   addNodeView() {
     const { pageId } = this.options
     return ({ node, editor, getPos }) => {
-      const { name, ms } = node.attrs as { name: string; ms: number }
-      const dom = timerButton(name, ms, () => {
-        const pos = getPos()
-        const step = pos === undefined ? "" : stepName(editor.state.doc.resolve(pos))
-        startTimer({ name: name || step, pageId, ms })
+      const { id, name, ms } = node.attrs as { id: string; name: string; ms: number }
+      const button = createTimerButton({
+        source: `${pageId}:${id || `${name}:${ms}`}`,
+        pageId,
+        ms,
+        label: name,
+        name: () => {
+          const pos = getPos()
+          return name || (pos === undefined ? "" : stepName(editor.state.doc.resolve(pos)))
+        },
       })
-      return { dom, stopEvent: () => true, ignoreMutation: () => true }
+      return { ...button, stopEvent: () => true, ignoreMutation: () => true }
     }
   },
   addProseMirrorPlugins() {
@@ -139,7 +148,7 @@ export function insertTimer(editor: Editor, name: string, ms: number) {
   const $pos = doc.resolve(pos)
   const before = $pos.parent.textBetween(0, $pos.parentOffset, undefined, "\n")
   const after = $pos.parent.textBetween($pos.parentOffset, $pos.parent.content.size)
-  const timer = schema.nodes.timer!.create({ name, ms })
+  const timer = schema.nodes.timer!.create({ id: newId(), name, ms })
   const content = [
     ...(before && !/\s$/.test(before) ? [schema.text(" ")] : []),
     timer,

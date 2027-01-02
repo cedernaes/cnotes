@@ -113,7 +113,18 @@ html[data-dragging-page] * {
   @apply ml-2 min-w-4 text-right text-accent tabular-nums;
 }
 .cnotes-editor .recipe-timer {
-  @apply ml-1.5 inline-block rounded-lg border border-line bg-surface px-2 text-sm whitespace-nowrap text-accent select-none;
+  @apply ml-1.5 inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface px-2 align-baseline text-sm whitespace-nowrap text-accent tabular-nums select-none;
+}
+.cnotes-editor .recipe-timer[data-state="paused"] {
+  @apply border-accent;
+}
+.cnotes-editor .recipe-timer:is([data-state="running"], [data-state="done"]) {
+  @apply border-accent bg-accent font-semibold text-canvas;
+}
+/* Fills up clockwise as the time passes. */
+.cnotes-editor .recipe-timer-circle {
+  @apply h-3.5 w-3.5 rounded-full border-[1.5px] border-current;
+  background: conic-gradient(currentColor var(--filled), transparent 0);
 }
 .cnotes-editor p.is-editor-empty:first-child::before {
   content: attr(data-placeholder);

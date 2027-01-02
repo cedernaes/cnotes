@@ -46,16 +46,24 @@ export function TimerBar() {
   // Beside the button for a new page, where there is one.
   const besideButton = path === "/" || path === "/pages"
   return (
-    <section
-      aria-label="Timers"
-      className={`fixed bottom-[calc(4.25rem+env(safe-area-inset-bottom))] left-3 z-20 max-h-[40dvh] overflow-y-auto rounded-xl border border-line bg-selected shadow-lg lg:right-4 lg:bottom-4 lg:left-auto lg:w-96 ${besideButton ? "right-22" : "right-3"}`}
-    >
-      <ul className="divide-y divide-line">
-        {timers.map((t) => (
-          <TimerRow key={t.id} timer={t} now={now} />
-        ))}
-      </ul>
-    </section>
+    <>
+      {/* Lets you scroll the end of the page out from under the timers. */}
+      <div
+        aria-hidden
+        className="shrink-0"
+        style={{ height: `min(40dvh, ${timers.length * 3.5}rem)` }}
+      />
+      <section
+        aria-label="Timers"
+        className={`fixed bottom-[calc(4.25rem+env(safe-area-inset-bottom))] left-3 z-20 max-h-[40dvh] overflow-y-auto rounded-xl border border-line bg-selected shadow-lg lg:right-4 lg:bottom-4 lg:left-auto lg:w-96 ${besideButton ? "right-22" : "right-3"}`}
+      >
+        <ul className="divide-y divide-line">
+          {timers.map((t) => (
+            <TimerRow key={t.id} timer={t} now={now} />
+          ))}
+        </ul>
+      </section>
+    </>
   )
 }
 
