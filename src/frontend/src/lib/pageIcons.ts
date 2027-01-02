@@ -618,7 +618,7 @@ const FROM_EMOJI: Record<string, string> = {
 }
 
 /** Shown until an icon is picked. */
-const TYPE_ICONS: Record<PageType, string> = { text: "", todo: "list-checks", recipe: "chef-hat" }
+const TYPE_ICONS: Record<PageType, string> = { text: "", recipe: "chef-hat" }
 
 /** The icon to show for a page, or null if it has none. */
 export function pageIcon(page: {

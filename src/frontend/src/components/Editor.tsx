@@ -20,7 +20,6 @@ import { activeHeading, HeadingButton, HeadingMenu } from "./HeadingMenu"
 import { activeRecipeList, toggleRecipeList } from "./recipeLists"
 import { insertTimer } from "./recipeTimers"
 import { TimerForm } from "./TimerForm"
-import { TodoBar, useHideDone } from "./TodoBar"
 import { ErrorText } from "./ui"
 
 interface Props {
@@ -157,8 +156,6 @@ export function Editor({ handle, pageId, type, user, autoFocus }: Props) {
 
   // Keep the open-task count (shown in page lists) and "last edited" in the workspace.
   const [doneCount, setDoneCount] = useState(0)
-  const [openCount, setOpenCount] = useState(0)
-  const [hideDone, setHideDone] = useHideDone(pageId)
   useEffect(() => {
     const fragment = handle.doc.getXmlFragment(CONTENT_FIELD)
     let timer: ReturnType<typeof setTimeout> | null = null
@@ -169,7 +166,6 @@ export function Editor({ handle, pageId, type, user, autoFocus }: Props) {
       if (!fragment.length && !handle.provider.isSynced) return
       const { open, done } = countTasks(fragment)
       setDoneCount(done)
-      setOpenCount(open)
       updatePage(pageId, user.id, { openTasks: open })
       if (type === "recipe") setRecipeProgress(pageId, recipeProgress(fragment))
     }
@@ -311,7 +307,7 @@ export function Editor({ handle, pageId, type, user, autoFocus }: Props) {
           <Tool label="Attach file" onClick={() => fileInput.current?.click()}>
             <path d="M20 11l-8.5 8.5a5 5 0 0 1-7-7L13 4a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L14 7" />
           </Tool>
-          {doneCount > 0 && type === "text" && (
+          {doneCount > 0 && type !== "recipe" && (
             <button
               type="button"
               onClick={() => editor && clearCheckedItems(editor)}
@@ -334,16 +330,6 @@ export function Editor({ handle, pageId, type, user, autoFocus }: Props) {
             </button>
           )}
         </div>
-        {type === "todo" && (
-          <TodoBar
-            done={doneCount}
-            total={doneCount + openCount}
-            hidden={hideDone}
-            onHide={setHideDone}
-            onUncheck={() => editor && uncheckAll(editor)}
-            onClear={() => editor && clearCheckedItems(editor)}
-          />
-        )}
         {type === "recipe" && timerFormOpen && (
           <TimerForm
             onAdd={(name, ms) => {
@@ -386,10 +372,7 @@ export function Editor({ handle, pageId, type, user, autoFocus }: Props) {
       />
       {uploading > 0 && <p className="mb-2 text-sm text-muted">Uploading…</p>}
       <ErrorText>{error}</ErrorText>
-      <EditorContent
-        editor={editor}
-        className={type === "todo" && hideDone ? "hide-done" : undefined}
-      />
+      <EditorContent editor={editor} />
     </div>
   )
 }

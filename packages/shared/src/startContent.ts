@@ -15,14 +15,13 @@ function element(
   return el as unknown as Y.XmlElement
 }
 
-const checklist = (attrs: { kind?: RecipeListKind } = {}) =>
+const checklist = (attrs: { kind: RecipeListKind }) =>
   element("taskList", attrs, element("taskItem", { checked: false }, element("paragraph", {})))
 
 const heading = (text: string) => element("heading", { level: 2 }, new Y.XmlText(text))
 
 const START: Record<PageType, () => Y.XmlElement[]> = {
   text: () => [],
-  todo: () => [checklist()],
   recipe: () => [
     heading("Ingredients"),
     checklist({ kind: "ingredients" }),

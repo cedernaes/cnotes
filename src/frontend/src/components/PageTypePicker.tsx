@@ -1,6 +1,6 @@
 import { PAGE_TYPES, type PageType } from "@cnotes/shared"
 
-const LABELS: Record<PageType, string> = { text: "Text", todo: "To-do", recipe: "Recipe" }
+const LABELS: Record<PageType, string> = { text: "Text", recipe: "Recipe" }
 
 /** Buttons for choosing what a page is for. */
 export function PageTypePicker({
